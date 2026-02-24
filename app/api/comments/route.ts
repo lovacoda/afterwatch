@@ -1,0 +1,174 @@
+// app/api/comments/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { verifyAuthToken } from "@/lib/auth";
+
+function getUserFromRequest(req: NextRequest) {
+  const token = req.cookies.get("afterwatch_token")?.value;
+  if (!token) return null;
+  const payload = verifyAuthToken(token);
+  if (!payload) return null;
+  return payload;
+}
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const idParam = searchParams.get("id");
+  const typeParam = searchParams.get("type");
+
+  if (!idParam || !typeParam) {
+    return NextResponse.json(
+      { ok: false, error: "Missing id or type" },
+      { status: 400 }
+    );
+  }
+
+  const tmdbId = parseInt(idParam, 10);
+  if (Number.isNaN(tmdbId)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid id" },
+      { status: 400 }
+    );
+  }
+
+  const seasonParam = searchParams.get("season");
+  const episodeParam = searchParams.get("episode");
+
+  const where: any = {
+    tmdbId,
+    mediaType: typeParam,
+  };
+
+  if (typeParam === "tv") {
+    if (seasonParam) where.season = parseInt(seasonParam, 10);
+    if (episodeParam) where.episode = parseInt(episodeParam, 10);
+  }
+
+  const rows = await prisma.comment.findMany({
+    where,
+    orderBy: { createdAt: "asc" },
+    include: {
+      user: {
+        select: { username: true, avatarUrl: true },
+      },
+    },
+  });
+
+  const comments = rows.map((c) => ({
+    id: c.id,
+    text: c.text,
+    tmdbId: c.tmdbId,
+    mediaType: c.mediaType,
+    season: c.season,
+    episode: c.episode,
+    createdAt: c.createdAt,
+    parentId: c.parentId,
+    user: {
+      username: c.user.username,
+      avatarUrl: c.user.avatarUrl,
+    },
+  }));
+
+  return NextResponse.json({ ok: true, comments });
+}
+
+export async function POST(req: NextRequest) {
+  const me = getUserFromRequest(req);
+  if (!me) {
+    return NextResponse.json(
+      { ok: false, error: "Not authenticated" },
+      { status: 401 }
+    );
+  }
+
+  const body = await req.json();
+  const {
+    type,
+    id,
+    text,
+    season,
+    episode,
+    parentId,
+  } = body as {
+    type: string;
+    id: string | number;
+    text: string;
+    season?: number;
+    episode?: number;
+    parentId?: number;
+  };
+
+  if (!type || !id || !text) {
+    return NextResponse.json(
+      { ok: false, error: "Missing fields" },
+      { status: 400 }
+    );
+  }
+
+  const tmdbId = typeof id === "string" ? parseInt(id, 10) : id;
+  if (Number.isNaN(tmdbId as number)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid id" },
+      { status: 400 }
+    );
+  }
+
+  const comment = await prisma.comment.create({
+    data: {
+      text,
+      tmdbId: tmdbId as number,
+      mediaType: type,
+      season: season ?? null,
+      episode: episode ?? null,
+      parentId: parentId ?? null,
+      userId: me.id,
+    },
+    include: {
+      user: {
+        select: { username: true, avatarUrl: true },
+      },
+    },
+  });
+
+  const result = {
+    id: comment.id,
+    text: comment.text,
+    tmdbId: comment.tmdbId,
+    mediaType: comment.mediaType,
+    season: comment.season,
+    episode: comment.episode,
+    createdAt: comment.createdAt,
+    parentId: comment.parentId,
+    user: {
+      username: comment.user.username,
+      avatarUrl: comment.user.avatarUrl,
+    },
+  };
+
+  return NextResponse.json({ ok: true, comment: result });
+}
+
+export async function DELETE(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const idParam = searchParams.get("id");
+  if (!idParam) {
+    return NextResponse.json(
+      { ok: false, error: "Missing id" },
+      { status: 400 }
+    );
+  }
+
+  const id = parseInt(idParam, 10);
+  if (Number.isNaN(id)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid id" },
+      { status: 400 }
+    );
+  }
+
+  await prisma.comment.delete({
+    where: { id },
+  });
+
+  return NextResponse.json({ ok: true });
+}
