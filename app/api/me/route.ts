@@ -11,10 +11,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, user: null }, { status: 200 });
   }
 
-  let payload: any;
-  try {
-    payload = verifyAuthToken(token);
-  } catch {
+  const payload = verifyAuthToken(token);
+  if (!payload) {
     return NextResponse.json({ ok: false, user: null }, { status: 200 });
   }
 
@@ -25,6 +23,7 @@ export async function GET(req: NextRequest) {
       username: true,
       email: true,
       avatarUrl: true,
+      createdAt: true,
       _count: {
         select: { comments: true },
       },
@@ -40,6 +39,7 @@ export async function GET(req: NextRequest) {
     username: userRaw.username,
     email: userRaw.email,
     avatarUrl: userRaw.avatarUrl,
+    createdAt: userRaw.createdAt,
     commentCount: userRaw._count.comments,
     likeCount: 0,
   };

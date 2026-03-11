@@ -149,6 +149,14 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const me = getUserFromRequest(req);
+  if (!me) {
+    return NextResponse.json(
+      { ok: false, error: "Not authenticated" },
+      { status: 401 }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const idParam = searchParams.get("id");
   if (!idParam) {
@@ -166,9 +174,22 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  await prisma.comment.delete({
-    where: { id },
-  });
+  const comment = await prisma.comment.findUnique({ where: { id } });
+  if (!comment) {
+    return NextResponse.json(
+      { ok: false, error: "Comment not found" },
+      { status: 404 }
+    );
+  }
+
+  if (comment.userId !== me.id) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden" },
+      { status: 403 }
+    );
+  }
+
+  await prisma.comment.delete({ where: { id } });
 
   return NextResponse.json({ ok: true });
 }
