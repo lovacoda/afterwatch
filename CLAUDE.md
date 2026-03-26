@@ -64,7 +64,33 @@ TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_AP
 Tailwind CSS v4 with inline `style` objects used extensively in large components (TopNav, title page). No CSS modules. Dark theme only (`#030712` base background).
 
 ### Known Issues / TODOs
-- Comment DELETE endpoint has no ownership check — any authenticated user can delete any comment
 - Likes are client-side only (no `likes` field in DB)
 - Nav links: Movies, Series, Anime, People have no routes yet
-- `app/api/watchlist/route.ts` may duplicate `app/api/my-list/route.ts`
+- Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
+
+## Local PostgreSQL Setup (Windows)
+
+PostgreSQL is installed via **zip archive** (not the installer) due to cluster init issues with the official installer on this machine.
+
+- **Program files**: `C:\pgsql`
+- **Data directory**: `C:\pgdata`
+- **Service name**: `postgresql` (registered as Windows service, starts automatically)
+- **Port**: `5432`
+- **User**: `postgres`
+- **Database**: `afterwatch`
+- **`DATABASE_URL`** uses `127.0.0.1` instead of `localhost` (Prisma couldn't resolve `localhost` on this machine)
+
+### If PostgreSQL is not running
+```powershell
+# Check status
+Get-Service -Name "postgresql"
+
+# Start manually (run as Administrator)
+Start-Service postgresql
+
+# Or via pg_ctl
+& "C:\pgsql\bin\pg_ctl.exe" -D "C:\pgdata" start
+```
+
+### Applied Migrations
+All migrations up to `20260326185909_add_user_created_at` have been applied. The `add_user_createdAt` migration adds the `createdAt` field to the `User` table (required for "Member since" on the profile page).
