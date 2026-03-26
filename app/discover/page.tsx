@@ -72,7 +72,7 @@ function SectionGrid({
   return (
     <section
       style={{
-        padding: isMobile ? "18px 10px 4px 10px" : "26px 24px 10px 24px",
+        padding: isMobile ? "24px 10px 16px 6px" : "36px 24px 24px 12px",
       }}
     >
       <div
@@ -86,7 +86,7 @@ function SectionGrid({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            marginBottom: isMobile ? 10 : 14,
+            marginBottom: isMobile ? 14 : 20,
           }}
         >
           <div
@@ -98,7 +98,10 @@ function SectionGrid({
               cursor: href ? "pointer" : "default",
               display: "flex",
               alignItems: "center",
-              gap: 6,
+              gap: 8,
+              borderLeft: "3px solid #2563eb",
+              paddingLeft: 12,
+              marginLeft: -15,
             }}
             onMouseEnter={(e) => { if (href) e.currentTarget.style.opacity = "0.75"; }}
             onMouseLeave={(e) => { if (href) e.currentTarget.style.opacity = "1"; }}
@@ -110,21 +113,6 @@ function SectionGrid({
               </svg>
             )}
           </div>
-          {href && (
-            <span
-              onClick={() => router.push(href)}
-              style={{
-                fontSize: 13,
-                color: "#3b82f6",
-                cursor: "pointer",
-                opacity: 0.85,
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.85")}
-            >
-              See all
-            </span>
-          )}
         </div>
 
         <div
@@ -134,10 +122,11 @@ function SectionGrid({
             gap: isMobile ? 10 : 16,
           }}
         >
-          {visible.map((item) => {
+          {visible.map((item, index) => {
             const key = `${item.media_type}_${item.id}`;
             const inList = !!myListMap[key];
             const hasPoster = !!item.poster_path;
+            const rank = index < 5 ? index + 1 : null;
 
             return (
               <div
@@ -754,31 +743,33 @@ export default function DiscoverPage() {
         </div>
       )}
 
-      {/* Search bar */}
+      {/* Hero + Search */}
       <div
         style={{
-          maxWidth: 680,
-          margin: "0 auto",
-          padding: isMobile ? "28px 16px 8px" : "40px 24px 12px",
+          textAlign: "center",
+          padding: isMobile ? "48px 16px 32px" : "72px 24px 48px",
+          background: "radial-gradient(ellipse at top, rgba(37,99,235,0.12) 0%, transparent 65%)",
         }}
       >
+        <h1 style={{ fontSize: isMobile ? 32 : 52, fontWeight: 800, letterSpacing: "-1px", margin: "0 0 10px", lineHeight: 1.1 }}>
+          Find your next watch
+        </h1>
+        <p style={{ fontSize: isMobile ? 14 : 16, color: "#6b7280", margin: "0 auto 32px", maxWidth: 420 }}>
+          Browse popular movies, series, and anime — or search for something specific.
+        </p>
         <div
           style={{
             position: "relative",
             display: "flex",
             alignItems: "center",
+            maxWidth: 560,
+            margin: "0 auto",
           }}
         >
           <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#6b7280"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ position: "absolute", left: 18, pointerEvents: "none", flexShrink: 0 }}
+            width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            style={{ position: "absolute", left: 18, pointerEvents: "none" }}
           >
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -793,30 +784,31 @@ export default function DiscoverPage() {
               height: isMobile ? 48 : 54,
               borderRadius: 999,
               border: "1px solid rgba(255,255,255,0.1)",
-              background: "rgba(255,255,255,0.05)",
+              background: "rgba(255,255,255,0.06)",
               color: "#f9fafb",
               fontSize: isMobile ? 15 : 16,
               padding: "0 48px 0 50px",
               outline: "none",
-              transition: "border-color 0.2s",
+              transition: "border-color 0.2s, background 0.2s",
               boxSizing: "border-box",
             }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = "rgba(59,130,246,0.6)")}
-            onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)")}
+            onFocus={(e) => {
+              e.currentTarget.style.borderColor = "rgba(59,130,246,0.6)";
+              e.currentTarget.style.background = "rgba(255,255,255,0.08)";
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
+              e.currentTarget.style.background = "rgba(255,255,255,0.06)";
+            }}
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
               style={{
-                position: "absolute",
-                right: 16,
-                background: "none",
-                border: "none",
-                color: "#6b7280",
-                cursor: "pointer",
-                padding: 4,
-                display: "flex",
-                alignItems: "center",
+                position: "absolute", right: 16,
+                background: "none", border: "none",
+                color: "#6b7280", cursor: "pointer",
+                padding: 4, display: "flex", alignItems: "center",
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">

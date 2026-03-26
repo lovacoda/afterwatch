@@ -70,9 +70,11 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 
 ### Discover Page
 - Search bar at top of discover page — inline results, filters out items without poster, URL-synced (`?q=`) so browser back restores query
-- Each section shows max 16 items; title + "See all" link navigates to `/discover/[category]`
+- Each section shows max 16 items; clicking the title navigates to `/discover/[category]`
 - Category pages: `popular`, `top-series`, `top-anime`, `top-movies` — fetches 5 pages from TMDB (~100 titles)
 - Watchlist button uses SVG icons (+ / checkmark); in-list state is blue (`#2563eb`) instead of green
+- Hero section at top with title + tagline + centered search bar; blue radial gradient background
+- Section titles have left blue accent border (`3px solid #2563eb`), slightly left-aligned
 
 ## Local PostgreSQL Setup (Windows)
 
