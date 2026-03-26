@@ -911,6 +911,26 @@ export default function TopNav() {
                 >
                   Forgot password?
                 </div>
+                <div
+                  onClick={() => {
+                    setShowLogin(false);
+                    setShowSignup(true);
+                    setSignupError("");
+                    setSignupSuccess(false);
+                  }}
+                  style={{
+                    marginTop: 4,
+                    fontSize: 13,
+                    opacity: 0.6,
+                    cursor: "pointer",
+                    textAlign: "center",
+                    transition: "opacity 150ms",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.6")}
+                >
+                  Don&apos;t have an account? Sign up
+                </div>
               </>
             ) : (
               <div

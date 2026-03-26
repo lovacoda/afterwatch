@@ -68,6 +68,12 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - Nav links: Movies, Series, Anime, People have no routes yet
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
 
+### Discover Page
+- Search bar at top of discover page — inline results, filters out items without poster, URL-synced (`?q=`) so browser back restores query
+- Each section shows max 16 items; title + "See all" link navigates to `/discover/[category]`
+- Category pages: `popular`, `top-series`, `top-anime`, `top-movies` — fetches 5 pages from TMDB (~100 titles)
+- Watchlist button uses SVG icons (+ / checkmark); in-list state is blue (`#2563eb`) instead of green
+
 ## Local PostgreSQL Setup (Windows)
 
 PostgreSQL is installed via **zip archive** (not the installer) due to cluster init issues with the official installer on this machine.

@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../AuthContext";
 
 type ModalDetails = {
@@ -19,6 +19,7 @@ type ModalDetails = {
 
 type SectionProps = {
   title: string;
+  href?: string;
   data: any[];
   myListMap: { [key: string]: boolean };
   onToggleMyList: (item: any) => void;
@@ -56,6 +57,7 @@ function buildFallbackDetails(item: any): ModalDetails {
 
 function SectionGrid({
   title,
+  href,
   data,
   myListMap,
   onToggleMyList,
@@ -64,6 +66,8 @@ function SectionGrid({
 }: SectionProps) {
   const router = useRouter();
   if (!Array.isArray(data) || data.length === 0) return null;
+
+  const visible = href ? data.slice(0, 16) : data;
 
   return (
     <section
@@ -79,13 +83,48 @@ function SectionGrid({
       >
         <div
           style={{
-            fontSize: isMobile ? 18 : 22,
-            fontWeight: 600,
-            letterSpacing: "-0.3px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
             marginBottom: isMobile ? 10 : 14,
           }}
         >
-          {title}
+          <div
+            onClick={href ? () => router.push(href) : undefined}
+            style={{
+              fontSize: isMobile ? 18 : 22,
+              fontWeight: 600,
+              letterSpacing: "-0.3px",
+              cursor: href ? "pointer" : "default",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+            onMouseEnter={(e) => { if (href) e.currentTarget.style.opacity = "0.75"; }}
+            onMouseLeave={(e) => { if (href) e.currentTarget.style.opacity = "1"; }}
+          >
+            {title}
+            {href && (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5, marginTop: 1 }}>
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            )}
+          </div>
+          {href && (
+            <span
+              onClick={() => router.push(href)}
+              style={{
+                fontSize: 13,
+                color: "#3b82f6",
+                cursor: "pointer",
+                opacity: 0.85,
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.85")}
+            >
+              See all
+            </span>
+          )}
         </div>
 
         <div
@@ -95,7 +134,7 @@ function SectionGrid({
             gap: isMobile ? 10 : 16,
           }}
         >
-          {data.map((item) => {
+          {visible.map((item) => {
             const key = `${item.media_type}_${item.id}`;
             const inList = !!myListMap[key];
             const hasPoster = !!item.poster_path;
@@ -148,7 +187,16 @@ function SectionGrid({
                     inList ? "Remove from My List" : "Add to My List"
                   }
                 >
-                  {inList ? "✓" : "+"}
+                  {inList ? (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="2,7 5.5,10.5 12,3.5" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                      <line x1="7" y1="2" x2="7" y2="12" />
+                      <line x1="2" y1="7" x2="12" y2="7" />
+                    </svg>
+                  )}
                 </button>
 
                 <button
@@ -171,6 +219,7 @@ function SectionGrid({
 
 export default function DiscoverPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
 
   const [popularItems, setPopularItems] = useState<any[]>([]);
@@ -184,6 +233,10 @@ export default function DiscoverPage() {
   const [modalDetails, setModalDetails] = useState<ModalDetails | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   useEffect(() => {
     function handleResize() {
@@ -412,6 +465,42 @@ export default function DiscoverPage() {
     setModalItem(null);
     setModalDetails(null);
   };
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    const current = searchParams.get("q") ?? "";
+    if (q !== current) {
+      router.replace(q ? `/discover?q=${encodeURIComponent(q)}` : "/discover", { scroll: false });
+    }
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+    const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY as string;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const res = await fetch(
+          `https://api.themoviedb.org/3/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(q)}&page=1`
+        );
+        const data = await res.json();
+        if (!cancelled) {
+          setSearchResults(
+            (data.results || []).filter(
+              (r: any) => (r.media_type === "movie" || r.media_type === "tv") && r.poster_path
+            )
+          );
+        }
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   const handleOpenComments = () => {
     if (!modalItem) return;
@@ -665,41 +754,147 @@ export default function DiscoverPage() {
         </div>
       )}
 
-      <SectionGrid
-        title="Popular right now"
-        data={popularItems}
-        myListMap={myListMap}
-        onToggleMyList={handleToggleMyList}
-        onOpenDetails={handleOpenDetails}
-        isMobile={isMobile}
-      />
+      {/* Search bar */}
+      <div
+        style={{
+          maxWidth: 680,
+          margin: "0 auto",
+          padding: isMobile ? "28px 16px 8px" : "40px 24px 12px",
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#6b7280"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ position: "absolute", left: 18, pointerEvents: "none", flexShrink: 0 }}
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search movies & series..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: "100%",
+              height: isMobile ? 48 : 54,
+              borderRadius: 999,
+              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(255,255,255,0.05)",
+              color: "#f9fafb",
+              fontSize: isMobile ? 15 : 16,
+              padding: "0 48px 0 50px",
+              outline: "none",
+              transition: "border-color 0.2s",
+              boxSizing: "border-box",
+            }}
+            onFocus={(e) => (e.currentTarget.style.borderColor = "rgba(59,130,246,0.6)")}
+            onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)")}
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery("")}
+              style={{
+                position: "absolute",
+                right: 16,
+                background: "none",
+                border: "none",
+                color: "#6b7280",
+                cursor: "pointer",
+                padding: 4,
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
 
-      <SectionGrid
-        title="Top rated series"
-        data={topRatedSeries}
-        myListMap={myListMap}
-        onToggleMyList={handleToggleMyList}
-        onOpenDetails={handleOpenDetails}
-        isMobile={isMobile}
-      />
+      {/* Search results */}
+      {searchQuery.trim() && (
+        <div style={{ maxWidth: 1280, margin: "0 auto", padding: isMobile ? "8px 10px" : "8px 24px" }}>
+          {searchLoading ? (
+            <div style={{ color: "#6b7280", fontSize: 14, padding: "24px 0", textAlign: "center" }}>
+              Searching...
+            </div>
+          ) : searchResults.length === 0 ? (
+            <div style={{ color: "#6b7280", fontSize: 14, padding: "24px 0", textAlign: "center" }}>
+              No results found for &ldquo;{searchQuery}&rdquo;
+            </div>
+          ) : (
+            <SectionGrid
+              title={`Results for "${searchQuery}"`}
+              data={searchResults}
+              myListMap={myListMap}
+              onToggleMyList={handleToggleMyList}
+              onOpenDetails={handleOpenDetails}
+              isMobile={isMobile}
+            />
+          )}
+        </div>
+      )}
 
-      <SectionGrid
-        title="Top rated animes"
-        data={topRatedAnime}
-        myListMap={myListMap}
-        onToggleMyList={handleToggleMyList}
-        onOpenDetails={handleOpenDetails}
-        isMobile={isMobile}
-      />
+      {!searchQuery.trim() && (
+        <>
+          <SectionGrid
+            title="Popular right now"
+            href="/discover/popular"
+            data={popularItems}
+            myListMap={myListMap}
+            onToggleMyList={handleToggleMyList}
+            onOpenDetails={handleOpenDetails}
+            isMobile={isMobile}
+          />
 
-      <SectionGrid
-        title="Top rated movies"
-        data={topRatedMovies}
-        myListMap={myListMap}
-        onToggleMyList={handleToggleMyList}
-        onOpenDetails={handleOpenDetails}
-        isMobile={isMobile}
-      />
+          <SectionGrid
+            title="Top rated series"
+            href="/discover/top-series"
+            data={topRatedSeries}
+            myListMap={myListMap}
+            onToggleMyList={handleToggleMyList}
+            onOpenDetails={handleOpenDetails}
+            isMobile={isMobile}
+          />
+
+          <SectionGrid
+            title="Top rated animes"
+            href="/discover/top-anime"
+            data={topRatedAnime}
+            myListMap={myListMap}
+            onToggleMyList={handleToggleMyList}
+            onOpenDetails={handleOpenDetails}
+            isMobile={isMobile}
+          />
+
+          <SectionGrid
+            title="Top rated movies"
+            href="/discover/top-movies"
+            data={topRatedMovies}
+            myListMap={myListMap}
+            onToggleMyList={handleToggleMyList}
+            onOpenDetails={handleOpenDetails}
+            isMobile={isMobile}
+          />
+        </>
+      )}
     </div>
   );
 }
