@@ -332,6 +332,21 @@ export default function TopNav() {
   return (
     <>
       <div style={rootStyle}>
+        {!isMobile && (
+          <div style={{
+            position: "absolute",
+            left: "50%",
+            transform: "translateX(-50%)",
+            fontSize: 16,
+            fontWeight: 600,
+            opacity: 0.9,
+            letterSpacing: 0,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+          }}>
+            JUST COMMENT, NOTHING MORE...
+          </div>
+        )}
         <div style={leftStyle}>
           <div
             onClick={() => router.push("/")}

@@ -146,6 +146,14 @@ export default function Home() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
+            <svg
+              width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              style={{ flexShrink: 0, marginRight: 10 }}
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
             <input
               autoFocus
               placeholder="Type a title…  (e.g. Breaking Bad, Arcane, Interstellar)"

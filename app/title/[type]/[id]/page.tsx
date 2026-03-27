@@ -1167,7 +1167,7 @@ const shouldShowGeneralPanel =
                       display: "flex",
                       justifyContent: "flex-end",
                       gap: 8,
-                      marginTop: 2,
+                      marginTop: 1,
                     }}
                   >
                     <button
@@ -1261,6 +1261,8 @@ const shouldShowGeneralPanel =
                       alignItems: "flex-start",
                       gap: 12,
                       marginTop: 18,
+                      paddingTop: 18,
+                      borderTop: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
                     {renderAvatar(
@@ -1272,9 +1274,11 @@ const shouldShowGeneralPanel =
                     <div
                       style={{
                         flex: 1,
+                        minWidth: 0,
                         display: "flex",
                         flexDirection: "column",
                         gap: 4,
+                        position: "relative",
                       }}
                     >
                       <div
@@ -1380,10 +1384,13 @@ const shouldShowGeneralPanel =
                         <div
                           style={{
                             fontSize: 14,
-                            marginTop: 2,
+                            marginTop: 1,
                             lineHeight: 1.4,
                             color: "#E5E7EB",
                             whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                            overflowWrap: "anywhere",
+                            paddingRight: 32,
                           }}
                         >
                           {c.text}
@@ -1419,9 +1426,11 @@ const shouldShowGeneralPanel =
                               padding: 0,
                             }}
                           >
-                            <span style={{ fontSize: 14 }}>👍</span>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill={isLiked ? "#f97373" : "none"} stroke={isLiked ? "#f97373" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
                             {displayLikes > 0 && (
-                              <span style={{ fontSize: 12 }}>
+                              <span style={{ fontSize: 12, fontWeight: 600, color: "#f87171", marginTop: 2 }}>
                                 {displayLikes}
                               </span>
                             )}
@@ -1448,7 +1457,9 @@ const shouldShowGeneralPanel =
                         {isOwnComment && (
                           <div
                             style={{
-                              position: "relative",
+                              position: "absolute",
+                              top: -8,
+                              right: 0,
                             }}
                           >
                             <button
@@ -1471,13 +1482,13 @@ const shouldShowGeneralPanel =
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
+                                position: "relative",
                               }}
                             >
                               <span
                                 style={{
                                   fontSize: 22,
                                   lineHeight: 1,
-                                  transform: "translate(4px, -60px)",
                                 }}
                               >
                                 ⋮
@@ -1489,6 +1500,7 @@ const shouldShowGeneralPanel =
                                 <div
                                   style={{
                                     position: "absolute",
+                                    top: "100%",
                                     right: 0,
                                     marginTop: 4,
                                     background: "#18181b",
@@ -1536,11 +1548,20 @@ const shouldShowGeneralPanel =
                                       border: "none",
                                       background: "transparent",
                                       fontSize: 13,
-                                      color: "#fecaca",
+                                      color: "#fca5a5",
                                       cursor: "pointer",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: 7,
                                     }}
                                   >
-                                    Remove
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="3 6 5 6 21 6" />
+                                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                      <path d="M10 11v6M14 11v6" />
+                                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                    </svg>
+                                    Delete
                                   </button>
                                 </div>
                               )}
@@ -1695,6 +1716,8 @@ const shouldShowGeneralPanel =
                                   display: "flex",
                                   alignItems: "flex-start",
                                   gap: 10,
+                                  paddingTop: 12,
+                                  borderTop: "1px solid rgba(255,255,255,0.06)",
                                 }}
                               >
                                 {renderAvatar(
@@ -1706,9 +1729,11 @@ const shouldShowGeneralPanel =
                                 <div
                                   style={{
                                     flex: 1,
+                                    minWidth: 0,
                                     display: "flex",
                                     flexDirection: "column",
                                     gap: 3,
+                                    position: "relative",
                                   }}
                                 >
                                   <div
@@ -1822,6 +1847,9 @@ const shouldShowGeneralPanel =
                                         lineHeight: 1.4,
                                         color: "#E5E7EB",
                                         whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                            overflowWrap: "anywhere",
+                            paddingRight: 32,
                                       }}
                                     >
                                       {r.text}
@@ -1861,17 +1889,16 @@ const shouldShowGeneralPanel =
                                           padding: 0,
                                         }}
                                       >
-                                        <span
-                                          style={{
-                                            fontSize: 14,
-                                          }}
-                                        >
-                                          👍
-                                        </span>
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill={isLikedReply ? "#f97373" : "none"} stroke={isLikedReply ? "#f97373" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                        </svg>
                                         {displayLikesReply > 0 && (
                                           <span
                                             style={{
                                               fontSize: 12,
+                                              fontWeight: 600,
+                                              color: "#f87171",
+                                              marginTop: 1,
                                             }}
                                           >
                                             {displayLikesReply}
@@ -1904,7 +1931,9 @@ const shouldShowGeneralPanel =
                                     {isOwnReply && (
                                       <div
                                         style={{
-                                          position: "relative",
+                                          position: "absolute",
+                                          top: 0,
+                                          right: 0,
                                         }}
                                       >
                                         <button
@@ -1930,13 +1959,13 @@ const shouldShowGeneralPanel =
                                             display: "flex",
                                             alignItems: "center",
                                             justifyContent: "center",
+                                            position: "relative",
                                           }}
                                         >
                                           <span
                                             style={{
                                               fontSize: 22,
                                               lineHeight: 1,
-                                              transform: "translate(4px, -50px)",
                                             }}
                                           >
                                             ⋮
@@ -1948,8 +1977,9 @@ const shouldShowGeneralPanel =
                                             <div
                                               style={{
                                                 position: "absolute",
+                                                top: "100%",
                                                 right: 0,
-                                                marginTop: 10,
+                                                marginTop: 4,
                                                 background: "#18181b",
                                                 borderRadius: 6,
                                                 border:
@@ -1994,14 +2024,22 @@ const shouldShowGeneralPanel =
                                                   textAlign: "left",
                                                   padding: "6px 12px",
                                                   border: "none",
-                                                  background:
-                                                    "transparent",
+                                                  background: "transparent",
                                                   fontSize: 13,
-                                                  color: "#fecaca",
+                                                  color: "#fca5a5",
                                                   cursor: "pointer",
+                                                  display: "flex",
+                                                  alignItems: "center",
+                                                  gap: 7,
                                                 }}
                                               >
-                                                Remove
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                  <polyline points="3 6 5 6 21 6" />
+                                                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                                  <path d="M10 11v6M14 11v6" />
+                                                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                                </svg>
+                                                Delete
                                               </button>
                                             </div>
                                           )}
@@ -2062,7 +2100,7 @@ const shouldShowGeneralPanel =
                   fontSize: 12,
                   textTransform: "uppercase",
                   opacity: 0.7,
-                  marginTop: 2,
+                  marginTop: 1,
                 }}
               >
                 Seasons
@@ -2082,7 +2120,7 @@ const shouldShowGeneralPanel =
                 {seasons.map((s) => (
                   <button
                     key={s.season_number}
-                    onClick={() => fetchEpisodesForSeason(s.season_number)}
+                    onClick={() => fetchEpisodesForSeason(s.season_number, 1)}
                     style={{
                       padding: "6px 10px",
                       borderRadius: 999,
