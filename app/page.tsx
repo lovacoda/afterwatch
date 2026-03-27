@@ -74,7 +74,7 @@ export default function Home() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "40px 20px",
+        padding: "40px 20px 260px",
 
 
       }}
