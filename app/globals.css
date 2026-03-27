@@ -96,6 +96,59 @@
   transform: translateY(-2px);
 }
 
+/* Title overlay on hover */
+.afterwatch-card::after {
+  content: attr(data-title);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 36px 10px 10px;
+  background: linear-gradient(to top, rgba(0,0,0,0.93) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);
+  color: rgba(255,255,255,0.92);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+  pointer-events: none;
+}
+
+.afterwatch-card:hover::after {
+  opacity: 1;
+}
+
+/* Search dropdown scrollbar (TopNav + Home) */
+.search-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+.search-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+.search-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}
+.search-dropdown::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Home page search dropdown scrollbar */
+.home-search-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+.home-search-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+.home-search-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}
+.home-search-dropdown::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
 /* Slightly softer look on small screens */
 @media (max-width: 768px) {
   .afterwatch-card {

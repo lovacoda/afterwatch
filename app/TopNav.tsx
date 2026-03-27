@@ -8,7 +8,7 @@ import { useAuth } from "./AuthContext";
 type SearchItem = {
   id: number;
   title: string;
-  img: string | null;
+  img: string;
   type: string;
 };
 
@@ -105,12 +105,15 @@ export default function TopNav() {
     );
     const data = await res.json();
 
-    const arr: SearchItem[] = (data.results || []).map((r: any) => ({
-      id: r.id,
-      title: r.title || r.name || "",
-      img: r.poster_path ? "https://image.tmdb.org/t/p/w500" + r.poster_path : null,
-      type: r.media_type,
-    }));
+    const arr: SearchItem[] = (data.results || [])
+      .filter((r: any) => r.poster_path)
+      .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+      .map((r: any) => ({
+        id: r.id,
+        title: r.title || r.name || "",
+        img: "https://image.tmdb.org/t/p/w500" + r.poster_path,
+        type: r.media_type,
+      }));
 
     setSearchResults(arr);
     setHighlightIndex(-1);
@@ -284,7 +287,6 @@ export default function TopNav() {
 
   const searchInputStyle: React.CSSProperties = {
     width: "100%",
-    maxWidth: isMobile ? undefined : 340,
     minWidth: 0,
     height: 36,
     borderRadius: 10,
@@ -347,16 +349,6 @@ export default function TopNav() {
           <div style={navLinksStyle}>
             <div
               style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-              onClick={() => router.push("/discover")}
-            >
-              Discover
-            </div>
-            <div style={{ cursor: "pointer", whiteSpace: "nowrap" }}>Movies</div>
-            <div style={{ cursor: "pointer", whiteSpace: "nowrap" }}>Series</div>
-            <div style={{ cursor: "pointer", whiteSpace: "nowrap" }}>Anime</div>
-            <div style={{ cursor: "pointer", whiteSpace: "nowrap" }}>People</div>
-            <div
-              style={{ cursor: "pointer", whiteSpace: "nowrap" }}
               onClick={() => {
                 if (userLoggedIn) {
                   router.push("/my-list");
@@ -369,6 +361,12 @@ export default function TopNav() {
             >
               My List
             </div>
+            <div
+              style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+              onClick={() => router.push("/discover")}
+            >
+              Discover
+            </div>
           </div>
         </div>
 
@@ -376,6 +374,7 @@ export default function TopNav() {
           style={searchWrapperStyle}
           onClick={(e) => e.stopPropagation()}
         >
+          <div style={{ position: "relative", width: isMobile ? "100%" : 340 }}>
           <input
             placeholder="Search a title…"
             value={searchText}
@@ -422,18 +421,14 @@ export default function TopNav() {
                       flexShrink: 0,
                     }}
                   >
-                    {r.img ? (
-                      <img
-                        src={r.img}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    ) : (
-                      <span style={{ opacity: 0.4, fontSize: 12 }}>No img</span>
-                    )}
+                    <img
+                      src={r.img}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
                   </div>
 
                   <div
@@ -451,6 +446,7 @@ export default function TopNav() {
               ))}
             </div>
           )}
+          </div>
         </div>
 
         {!userLoggedIn && (

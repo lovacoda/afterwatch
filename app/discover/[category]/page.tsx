@@ -180,11 +180,6 @@ export default function CategoryPage() {
         <div style={{ fontSize: isMobile ? 24 : 32, fontWeight: 700, letterSpacing: "-0.5px" }}>
           {meta.title}
         </div>
-        {!loading && (
-          <div style={{ fontSize: 14, color: "#6b7280", marginTop: 6 }}>
-            {items.length} titles
-          </div>
-        )}
       </div>
 
       {/* Grid */}

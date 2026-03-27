@@ -132,6 +132,7 @@ function SectionGrid({
               <div
                 key={item.id}
                 className="afterwatch-card"
+                data-title={item.title || item.name || ""}
                 style={{
                   width: "100%",
                   aspectRatio: 2 / 3,
@@ -476,9 +477,11 @@ export default function DiscoverPage() {
         const data = await res.json();
         if (!cancelled) {
           setSearchResults(
-            (data.results || []).filter(
-              (r: any) => (r.media_type === "movie" || r.media_type === "tv") && r.poster_path
-            )
+            (data.results || [])
+              .filter(
+                (r: any) => (r.media_type === "movie" || r.media_type === "tv") && r.poster_path
+              )
+              .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
           );
         }
       } finally {

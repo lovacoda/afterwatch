@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 type SearchItem = {
   id: number;
   title: string;
-  img: string | null;
+  img: string;
   type: string;
 };
 
@@ -41,14 +41,15 @@ export default function Home() {
     );
     const data = await res.json();
 
-    const arr: SearchItem[] = (data.results || []).map((r: any) => ({
-      id: r.id,
-      title: r.title || r.name || "",
-      img: r.poster_path
-        ? "https://image.tmdb.org/t/p/w500" + r.poster_path
-        : null,
-      type: r.media_type,
-    }));
+    const arr: SearchItem[] = (data.results || [])
+      .filter((r: any) => r.poster_path)
+      .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+      .map((r: any) => ({
+        id: r.id,
+        title: r.title || r.name || "",
+        img: "https://image.tmdb.org/t/p/w500" + r.poster_path,
+        type: r.media_type,
+      }));
 
     setSearchResults(arr);
   }
@@ -211,7 +212,7 @@ export default function Home() {
 
             {searchResults.length > 0 && (
               <div
-                className="search-dropdown"
+                className="search-dropdown home-search-dropdown"
                 style={{
                   position: "absolute",
                   top: 76,
@@ -256,20 +257,14 @@ export default function Home() {
                         justifyContent: "center",
                       }}
                     >
-                      {r.img ? (
-                        <img
-                          src={r.img}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                        />
-                      ) : (
-                        <span style={{ opacity: 0.4, fontSize: 12 }}>
-                          No img
-                        </span>
-                      )}
+                      <img
+                        src={r.img}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
                     </div>
 
                     <div style={{ fontSize: 14, opacity: 0.85 }}>
