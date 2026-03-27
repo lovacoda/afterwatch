@@ -280,7 +280,7 @@ export default function TopNav() {
     display: "flex",
     justifyContent: isMobile ? "flex-start" : "flex-end",
     flex: isMobile ? "1 0 100%" : 1,
-    marginRight: isMobile ? 0 : 20,
+    marginRight: isMobile ? 0 : 0,
     marginTop: isMobile ? 6 : 0,
     order: isMobile ? 2 : 0,
   };
@@ -324,7 +324,7 @@ export default function TopNav() {
     position: "relative",
     display: "flex",
     alignItems: "center",
-    gap: isMobile ? 10 : 18,
+    gap: isMobile ? 10 : 12,
     order: 1,
     flexShrink: 0,
   };
@@ -389,7 +389,7 @@ export default function TopNav() {
           style={searchWrapperStyle}
           onClick={(e) => e.stopPropagation()}
         >
-          <div style={{ position: "relative", width: isMobile ? "100%" : 340, display: "flex", alignItems: "center" }}>
+          <div style={{ position: "relative", width: isMobile ? "100%" : 240, display: "flex", alignItems: "center" }}>
           <svg
             width="15" height="15" viewBox="0 0 24 24" fill="none"
             stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
@@ -522,8 +522,12 @@ export default function TopNav() {
 
         {userLoggedIn && (
           <div style={userBlockWrapperStyle}>
-            <div style={{ cursor: "pointer", fontSize: 20 }}>💬</div>
-            <div style={{ cursor: "pointer", fontSize: 20 }}>🔔</div>
+            <div style={{ cursor: "pointer", opacity: 0.7, display: "flex", alignItems: "center" }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </div>
 
             <div
               style={{
