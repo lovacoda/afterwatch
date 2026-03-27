@@ -68,3 +68,18 @@ export async function POST(req: NextRequest) {
     avatarUrl: updated.avatarUrl,
   });
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getUserFromRequest(req);
+  if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+
+  const previousAvatar = user.avatarUrl as string | null;
+  if (previousAvatar && previousAvatar.startsWith("/avatars/")) {
+    const previousPath = path.join(process.cwd(), "public", previousAvatar.replace(/^\//, ""));
+    fs.unlink(previousPath).catch(() => {});
+  }
+
+  await prisma.user.update({ where: { id: user.id }, data: { avatarUrl: null } });
+
+  return NextResponse.json({ ok: true });
+}
