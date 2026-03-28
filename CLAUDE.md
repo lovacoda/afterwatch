@@ -72,8 +72,23 @@ TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_AP
 ### Styling
 Tailwind CSS v4 with inline `style` objects used extensively in large components (TopNav, title page). No CSS modules. Dark theme only (`#030712` base background).
 
+### Home Page
+- Large search bar (TMDB multi-search, results sorted by popularity)
+- **Top Commenters** panel: desktop only, absolute positioned right side, glassmorphism card with subtle blue tint
+  - Always 5 slots: real data + skeleton placeholders
+  - `/api/top-commenters` — `prisma.comment.groupBy` by userId, top 5
+  - Clicking a commenter navigates to `/user/[username]`
+
+### Mobile / iOS Safari
+- Breakpoint: 900px — `isMobile` state via `window.innerWidth <= 900`
+- `viewport` meta: `maximumScale: 1, userScalable: false` (in `layout.tsx`)
+- `globals.css`: `input, textarea, select { font-size: max(16px, 1em) !important }` — prevents iOS auto-zoom
+- All inputs/textareas have `fontSize: 16` inline as well
+- Title page layout fix: `.title-width-container` had `marginLeft: 12%` + `width: 95%` on mobile = 107% overflow causing iOS shrink-to-fit. Fixed via media query resetting `margin-left: auto; margin-right: auto`
+
 ### Known Issues / TODOs
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
+- Global Chat Room: noted in TODO.md for future (requires WebSocket/Pusher)
 
 ### Commit Rules
 - **Never commit without user explicitly asking.** Always wait for "commit at" instruction.
