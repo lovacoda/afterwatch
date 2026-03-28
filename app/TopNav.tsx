@@ -213,6 +213,7 @@ export default function TopNav() {
     setUnreadCount(0);
     setSignupSuccess(false);
     setAvatarCrop(null);
+    window.location.reload();
   }
 
   async function handleSignup() {
@@ -261,6 +262,7 @@ export default function TopNav() {
         avatarUrl: data.user.avatarUrl || undefined,
       });
       setSignupSuccess(true);
+      setTimeout(() => window.location.reload(), 1500);
     } else {
       setLoginError(data.error || "Wrong email or password");
     }
@@ -1270,24 +1272,17 @@ export default function TopNav() {
                   Welcome, {loggedUserName}!
                 </div>
 
-                <button
-                  onClick={() => {
-                    setShowLogin(false);
-                  }}
-                  style={{
-                    marginTop: 15,
-                    width: 160,
-                    height: 40,
-                    borderRadius: 8,
-                    border: "none",
-                    background: "#2c2f36",
-                    color: "#fff",
-                    fontSize: 15,
-                    cursor: "pointer",
-                  }}
-                >
-                  Continue
-                </button>
+                <div style={{ marginTop: 18, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                  <div style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    border: "3px solid rgba(255,255,255,0.15)",
+                    borderTopColor: "#22c55e",
+                    animation: "spin 0.8s linear infinite",
+                  }} />
+                  <span style={{ fontSize: 12, color: "#9ca3af" }}>Redirecting...</span>
+                </div>
               </div>
             )}
           </div>
