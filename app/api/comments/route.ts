@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
     season,
     episode,
     parentId,
+    notifyCommentId,
   } = body as {
     type: string;
     id: string | number;
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest) {
     season?: number;
     episode?: number;
     parentId?: number;
+    notifyCommentId?: number;
   };
 
   if (!type || !id || !text) {
@@ -136,11 +138,12 @@ export async function POST(req: NextRequest) {
   });
 
   if (parentId) {
-    const parent = await prisma.comment.findUnique({ where: { id: parentId } });
-    if (parent && parent.userId !== me.id) {
+    const targetId = notifyCommentId ?? parentId;
+    const target = await prisma.comment.findUnique({ where: { id: targetId } });
+    if (target && target.userId !== me.id) {
       await prisma.notification.create({
         data: {
-          userId: parent.userId,
+          userId: target.userId,
           actorId: me.id,
           type: "REPLY",
           commentId: comment.id,

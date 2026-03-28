@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useAuth } from "./AuthContext";
 
@@ -29,6 +29,7 @@ export default function TopNav() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastNotifIdRef = useRef<number | null>(null);
 
   const [showSignup, setShowSignup] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -122,21 +123,51 @@ export default function TopNav() {
     if (!user) {
       setNotifications([]);
       setUnreadCount(0);
+      lastNotifIdRef.current = null;
       return;
     }
-    fetchNotifications();
-  }, [user]);
 
-  async function fetchNotifications() {
-    try {
-      const res = await fetch("/api/notifications", { credentials: "include" });
-      const data = await res.json();
-      if (data.ok) {
-        setNotifications(data.notifications);
-        setUnreadCount(data.notifications.filter((n: any) => !n.read).length);
-      }
-    } catch {}
-  }
+    let cancelled = false;
+    let initial = true;
+
+    async function poll() {
+      if (cancelled) return;
+      try {
+        const res = await fetch("/api/notifications", { credentials: "include" });
+        const data = await res.json();
+        if (data.ok && !cancelled) {
+          setNotifications(data.notifications);
+          setUnreadCount(data.notifications.filter((n: any) => !n.read).length);
+          const latestId: number | null = data.notifications[0]?.id ?? null;
+          if (!initial && latestId !== null && lastNotifIdRef.current !== null && latestId !== lastNotifIdRef.current) {
+            try {
+              const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(880, ctx.currentTime);
+              osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.15);
+              gain.gain.setValueAtTime(0.25, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+              osc.start(ctx.currentTime);
+              osc.stop(ctx.currentTime + 0.3);
+            } catch {}
+          }
+          lastNotifIdRef.current = latestId;
+          initial = false;
+        }
+      } catch {}
+    }
+
+    poll();
+    const interval = setInterval(poll, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [user?.username]); // primitive string — stable
 
   async function handleOpenNotifications(e: React.MouseEvent) {
     e.stopPropagation();
@@ -144,10 +175,18 @@ export default function TopNav() {
     setShowNotifications(opening);
     setShowProfileMenu(false);
     setSearchResults([]);
-    if (opening && unreadCount > 0) {
-      await fetch("/api/notifications", { method: "PATCH", credentials: "include" });
-      setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (opening) {
+      const res = await fetch("/api/notifications", { credentials: "include" });
+      const data = await res.json();
+      if (data.ok) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.notifications.filter((n: any) => !n.read).length);
+      }
+      if (data.ok && data.notifications.some((n: any) => !n.read)) {
+        await fetch("/api/notifications", { method: "PATCH", credentials: "include" });
+        setUnreadCount(0);
+        setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      }
     }
   }
 
@@ -631,9 +670,9 @@ export default function TopNav() {
                   style={{
                     position: "absolute",
                     top: 34,
-                    right: isMobile ? -50 : -12,
-                    width: isMobile ? "calc(100vw - 28px)" : 320,
-                    maxWidth: 320,
+                    right: isMobile ? -50 : -168,
+                    width: isMobile ? "calc(100vw - 28px)" : 360,
+                    maxWidth: 360,
                     maxHeight: 440,
                     background: "#111318",
                     border: "1px solid rgba(255,255,255,0.1)",
@@ -717,7 +756,21 @@ export default function TopNav() {
                               <span style={{ fontWeight: 600 }}>{n.actor?.username}</span>
                               {" "}replied to your comment
                             </div>
-                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 3 }}>
+                            {n.comment?.text && (
+                              <div style={{
+                                fontSize: 12,
+                                color: "rgba(255,255,255,0.45)",
+                                marginTop: 3,
+                                overflow: "hidden",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
+                                lineHeight: 1.4,
+                              }}>
+                                {n.comment.text}
+                              </div>
+                            )}
+                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>
                               {timeAgo(n.createdAt)}
                             </div>
                           </div>

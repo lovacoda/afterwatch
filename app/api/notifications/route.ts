@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
-  const me = getUserFromRequest(req);
+  const me = await getUserFromRequest(req);
   if (!me) return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
 
   const notifications = await prisma.notification.findMany({
@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
     take: 50,
     include: {
       actor: { select: { username: true, avatarUrl: true } },
+      comment: { select: { text: true } },
     },
   });
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const me = getUserFromRequest(req);
+  const me = await getUserFromRequest(req);
   if (!me) return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
 
   await prisma.notification.updateMany({

@@ -34,8 +34,9 @@ model Notification {
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  user  User @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
-  actor User @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  user    User     @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor   User     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
 }
 
 model Comment {
@@ -51,6 +52,7 @@ model Comment {
   userId    Int
   likes          Like[]
   hiddenByUsers  HiddenComment[]
+  notifications  Notification[]
 }
 
 model Like {

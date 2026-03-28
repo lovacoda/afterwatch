@@ -6,11 +6,10 @@ import { signAuthToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { username, email, password } = body as {
-    username: string;
-    email: string;
-    password: string;
-  };
+  const raw = body as { username: string; email: string; password: string };
+  const username = raw.username?.toLowerCase().trim();
+  const email = raw.email?.toLowerCase().trim();
+  const password = raw.password;
 
   if (!username || !email || !password) {
     return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });

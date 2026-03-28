@@ -1,7 +1,7 @@
 // app/title/[type]/[id]/page.tsx
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "../../../AuthContext";
 
@@ -87,6 +87,7 @@ export default function TitlePage() {
   const [newComment, setNewComment] = useState("");
   const [likedMap, setLikedMap] = useState<{ [id: number]: boolean }>({});
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
+  const [replyAnchorId, setReplyAnchorId] = useState<number | null>(null); // which reply the input appears after (null = root level)
   const [replyText, setReplyText] = useState("");
 
   const [avatarCropMap, setAvatarCropMap] = useState<{ [username: string]: AvatarCrop }>({});
@@ -578,11 +579,25 @@ const mapped: TitleData = {
   const handleReplySend = async () => {
     if (!replyingToId || !replyText.trim()) return;
 
+    let finalText = replyText.trim();
+    if (replyAnchorId !== null) {
+      const parentReply = comments.flatMap((c) => c.replies || []).find((r) => r.id === replyAnchorId);
+      if (parentReply?.user?.username) {
+        finalText = `@${parentReply.user.username} ${finalText}`;
+      }
+    } else {
+      const rootComment = comments.find((c) => c.id === replyingToId);
+      if (rootComment?.user?.username) {
+        finalText = `@${rootComment.user.username} ${finalText}`;
+      }
+    }
+
     const payload: any = {
       type,
       id,
-      text: replyText.trim(),
+      text: finalText,
       parentId: replyingToId,
+      notifyCommentId: replyAnchorId ?? replyingToId,
     };
 
     if (type === "tv" && selectedSeason && selectedEpisode) {
@@ -612,6 +627,7 @@ const mapped: TitleData = {
       );
       setReplyText("");
       setReplyingToId(null);
+      setReplyAnchorId(null);
     }
   };
 
@@ -1584,6 +1600,7 @@ const shouldShowGeneralPanel =
                           <button
                             onClick={() => {
                               setReplyingToId(c.id);
+                              setReplyAnchorId(null);
                               setReplyText("");
                             }}
                             style={{
@@ -1693,7 +1710,7 @@ const shouldShowGeneralPanel =
                         )}
                       </div>
 
-                      {replyingToId === c.id && (
+                      {replyingToId === c.id && replyAnchorId === null && (
                         <div
                           style={{
                             display: "flex",
@@ -1743,6 +1760,7 @@ const shouldShowGeneralPanel =
                               <button
                                 onClick={() => {
                                   setReplyingToId(null);
+                                  setReplyAnchorId(null);
                                   setReplyText("");
                                 }}
                                 style={{
@@ -1843,8 +1861,8 @@ const shouldShowGeneralPanel =
                                 : undefined);
 
                             return (
+                              <React.Fragment key={r.id}>
                               <div
-                                key={r.id}
                                 style={{
                                   paddingTop: 12,
                                   borderTop: "1px solid rgba(255,255,255,0.06)",
@@ -2050,11 +2068,8 @@ const shouldShowGeneralPanel =
                                       <button
                                         onClick={() => {
                                           setReplyingToId(c.id);
-                                          setReplyText(
-                                            r.user?.username
-                                              ? `@${r.user.username} `
-                                              : ""
-                                          );
+                                          setReplyAnchorId(r.id);
+                                          setReplyText("");
                                         }}
                                         style={{
                                           border: "none",
@@ -2183,6 +2198,26 @@ const shouldShowGeneralPanel =
                                   )}
                                 </div>{/* close overflow:hidden wrapper */}
                               </div>
+                              {replyingToId === c.id && replyAnchorId === r.id && (
+                                <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                                  {renderAvatar(me?.username, me?.avatarUrl, REPLY_AVATAR_SIZE)}
+                                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+                                    <input
+                                      ref={replyInputRef}
+                                      value={replyText}
+                                      onChange={(e) => setReplyText(e.target.value)}
+                                      onKeyDown={(e) => e.key === "Enter" && handleReplySend()}
+                                      placeholder="Add a public reply…"
+                                      style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "4px 0", fontSize: 14, color: "#F9FAFB", outline: "none" }}
+                                    />
+                                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                                      <button onClick={() => { setReplyingToId(null); setReplyAnchorId(null); setReplyText(""); }} style={{ border: "none", background: "transparent", fontSize: 13, padding: "4px 10px", borderRadius: 18, cursor: "pointer", color: "#E5E7EB", opacity: 0.8 }}>Cancel</button>
+                                      <button onClick={handleReplySend} disabled={!replyText.trim()} style={{ border: "none", fontSize: 13, padding: "4px 14px", borderRadius: 18, cursor: replyText.trim() ? "pointer" : "not-allowed", background: replyText.trim() ? "#3b82f6" : "rgba(55,65,81,0.8)", color: "#F9FAFB", fontWeight: 500 }}>Reply</button>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              </React.Fragment>
                             );
                           })}
                         </div>

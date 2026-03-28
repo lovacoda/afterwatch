@@ -6,14 +6,20 @@ import { signAuthToken } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { email, password } = body as { email: string; password: string };
+  const { email: rawEmail, password } = body as { email: string; password: string };
+  const email = rawEmail?.toLowerCase().trim();
 
   if (!email || !password) {
     return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email },
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { email },
+        { username: email },
+      ],
+    },
   });
 
   if (!user) {
