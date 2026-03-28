@@ -337,6 +337,14 @@ const mapped: TitleData = {
       }
 
       const flat: Comment[] = data.comments || [];
+
+      // Initialize likedMap from server data
+      const newLikedMap: { [id: number]: boolean } = {};
+      flat.forEach((c) => {
+        if ((c as any).likedByMe) newLikedMap[c.id] = true;
+      });
+      setLikedMap(newLikedMap);
+
       const byId = new Map<number, Comment>();
       const idSet = new Set<number>();
 
@@ -435,12 +443,51 @@ const mapped: TitleData = {
     setComments((prev) => deleteCommentLocally(commentId, prev));
   }
 
-  const toggleLike = (commentId: number) => {
-    setLikedMap((prev) => ({
-      ...prev,
-      [commentId]: !prev[commentId],
-    }));
+  const toggleLike = async (commentId: number) => {
+    if (!me) {
+      window.dispatchEvent(new Event("afterwatch_open_login"));
+      return;
+    }
+    // Optimistic update
+    setLikedMap((prev) => ({ ...prev, [commentId]: !prev[commentId] }));
+    setComments((prev) => updateLikeCount(prev, commentId, !likedMap[commentId]));
+
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ commentId }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        // Sync actual count from server
+        setComments((prev) => setLikeCount(prev, commentId, data.count));
+        setLikedMap((prev) => ({ ...prev, [commentId]: data.liked }));
+      } else {
+        // Revert on error
+        setLikedMap((prev) => ({ ...prev, [commentId]: !prev[commentId] }));
+      }
+    } catch {
+      setLikedMap((prev) => ({ ...prev, [commentId]: !prev[commentId] }));
+    }
   };
+
+  function updateLikeCount(list: Comment[], targetId: number, isLiking: boolean): Comment[] {
+    return list.map((c) => {
+      if (c.id === targetId) return { ...c, likes: (c.likes ?? 0) + (isLiking ? 1 : -1) };
+      if (c.replies?.length) return { ...c, replies: updateLikeCount(c.replies, targetId, isLiking) };
+      return c;
+    });
+  }
+
+  function setLikeCount(list: Comment[], targetId: number, count: number): Comment[] {
+    return list.map((c) => {
+      if (c.id === targetId) return { ...c, likes: count };
+      if (c.replies?.length) return { ...c, replies: setLikeCount(c.replies, targetId, count) };
+      return c;
+    });
+  }
 
   const handleSend = async () => {
     if (!newComment.trim()) return;

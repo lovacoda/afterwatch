@@ -26,6 +26,9 @@ export default function TopNav() {
   const [highlightIndex, setHighlightIndex] = useState<number>(-1);
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const [showSignup, setShowSignup] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
@@ -87,10 +90,56 @@ export default function TopNav() {
       setSearchResults([]);
       setHighlightIndex(-1);
       setShowProfileMenu(false);
+      setShowNotifications(false);
     }
     window.addEventListener("click", handleClickOutside);
     return () => window.removeEventListener("click", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    fetchNotifications();
+  }, [user]);
+
+  async function fetchNotifications() {
+    try {
+      const res = await fetch("/api/notifications", { credentials: "include" });
+      const data = await res.json();
+      if (data.ok) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.notifications.filter((n: any) => !n.read).length);
+      }
+    } catch {}
+  }
+
+  async function handleOpenNotifications(e: React.MouseEvent) {
+    e.stopPropagation();
+    const opening = !showNotifications;
+    setShowNotifications(opening);
+    setShowProfileMenu(false);
+    setSearchResults([]);
+    if (opening && unreadCount > 0) {
+      await fetch("/api/notifications", { method: "PATCH", credentials: "include" });
+      setUnreadCount(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    }
+  }
+
+  function timeAgo(dateStr: string) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return new Date(dateStr).toLocaleDateString();
+  }
 
   async function handleSearch(q: string) {
     setSearchText(q);
@@ -117,6 +166,8 @@ export default function TopNav() {
 
     setSearchResults(arr);
     setHighlightIndex(-1);
+    setShowNotifications(false);
+    setShowProfileMenu(false);
   }
 
   function goToSearch() {
@@ -135,6 +186,9 @@ export default function TopNav() {
 
     setUser(null);
     setShowProfileMenu(false);
+    setShowNotifications(false);
+    setNotifications([]);
+    setUnreadCount(0);
     setSignupSuccess(false);
     setAvatarCrop(null);
   }
@@ -522,11 +576,151 @@ export default function TopNav() {
 
         {userLoggedIn && (
           <div style={userBlockWrapperStyle}>
-            <div style={{ cursor: "pointer", opacity: 0.7, display: "flex", alignItems: "center" }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <div
+              style={{ position: "relative", cursor: "pointer", display: "flex", alignItems: "center" }}
+              onClick={handleOpenNotifications}
+            >
+              <svg
+                width="19" height="19" viewBox="0 0 24 24" fill="none"
+                stroke={showNotifications ? "#f3f4f6" : "currentColor"}
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                style={{ opacity: showNotifications ? 1 : 0.55 }}
+              >
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
+              {unreadCount > 0 && (
+                <div style={{
+                  position: "absolute",
+                  top: -4,
+                  right: -4,
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  background: "#e63946",
+                  color: "#fff",
+                  fontSize: 10,
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  lineHeight: 1,
+                }}>
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </div>
+              )}
+
+              {showNotifications && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 34,
+                    right: -12,
+                    width: 320,
+                    maxHeight: 440,
+                    background: "#111318",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    borderRadius: 12,
+                    boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+                    zIndex: 4000,
+                    display: "flex",
+                    flexDirection: "column",
+                    overflow: "hidden",
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div style={{
+                    padding: "12px 16px 10px",
+                    borderBottom: "1px solid rgba(255,255,255,0.07)",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: "#f3f4f6",
+                    flexShrink: 0,
+                  }}>
+                    Notifications
+                  </div>
+
+                  <div style={{ overflowY: "auto", flex: 1 }}>
+                    {notifications.length === 0 ? (
+                      <div style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "40px 20px",
+                        gap: 10,
+                        opacity: 0.4,
+                      }}>
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        <div style={{ fontSize: 13 }}>No notifications yet</div>
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            if (n.tmdbId && n.mediaType) {
+                              router.push(`/title/${n.mediaType}/${n.tmdbId}`);
+                              setShowNotifications(false);
+                            }
+                          }}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 10,
+                            padding: "10px 14px",
+                            borderBottom: "1px solid rgba(255,255,255,0.05)",
+                            cursor: n.tmdbId ? "pointer" : "default",
+                            background: n.read ? "transparent" : "rgba(230,57,70,0.05)",
+                          }}
+                          onMouseEnter={(e) => { if (n.tmdbId) e.currentTarget.style.background = "rgba(255,255,255,0.04)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = n.read ? "transparent" : "rgba(230,57,70,0.05)"; }}
+                        >
+                          {/* Actor avatar */}
+                          <div style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: "50%",
+                            overflow: "hidden",
+                            flexShrink: 0,
+                            background: "#1a1c22",
+                            border: "1px solid rgba(255,255,255,0.1)",
+                          }}>
+                            <img
+                              src={n.actor?.avatarUrl || "/default_pp.png"}
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                          </div>
+
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 13, color: "#e5e7eb", lineHeight: 1.45 }}>
+                              <span style={{ fontWeight: 600 }}>{n.actor?.username}</span>
+                              {" "}replied to your comment
+                            </div>
+                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 3 }}>
+                              {timeAgo(n.createdAt)}
+                            </div>
+                          </div>
+
+                          {!n.read && (
+                            <div style={{
+                              width: 7,
+                              height: 7,
+                              borderRadius: "50%",
+                              background: "#e63946",
+                              flexShrink: 0,
+                              marginTop: 4,
+                            }} />
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div
@@ -534,22 +728,42 @@ export default function TopNav() {
                 display: "flex",
                 alignItems: "center",
                 cursor: "pointer",
-                gap: 10,
+                gap: 8,
+                padding: "4px 8px 4px 4px",
+                borderRadius: 10,
+                border: showProfileMenu ? "1px solid rgba(255,255,255,0.15)" : "1px solid transparent",
+                background: showProfileMenu ? "rgba(255,255,255,0.06)" : "transparent",
+                transition: "background 150ms, border-color 150ms",
               }}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowProfileMenu((prev) => !prev);
+                setShowNotifications(false);
+                setSearchResults([]);
+              }}
+              onMouseEnter={(e) => {
+                if (!showProfileMenu) {
+                  e.currentTarget.style.background = "rgba(255,255,255,0.05)";
+                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!showProfileMenu) {
+                  e.currentTarget.style.background = "transparent";
+                  e.currentTarget.style.borderColor = "transparent";
+                }
               }}
             >
               <div
                 style={{
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   borderRadius: "50%",
-                  border: "1px solid rgba(255,255,255,0.3)",
+                  border: "2px solid rgba(255,255,255,0.15)",
                   overflow: "hidden",
                   position: "relative",
                   background: "#05060a",
+                  flexShrink: 0,
                 }}
               >
                 <div
@@ -561,7 +775,7 @@ export default function TopNav() {
                     height: 260,
                     borderRadius: "50%",
                     overflow: "hidden",
-                    transform: `translate(-50%, -50%) scale(${34 / 260})`,
+                    transform: `translate(-50%, -50%) scale(${32 / 260})`,
                     transformOrigin: "center center",
                     backgroundImage: `url(${profilePic})`,
                     backgroundRepeat: "no-repeat",
@@ -570,65 +784,146 @@ export default function TopNav() {
                   }}
                 />
               </div>
-              <div
-                style={{
-                  fontSize: 13,
-                  opacity: 0.7,
-                  maxWidth: isMobile ? 80 : 120,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {loggedUserName}
+              <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "#f3f4f6",
+                    maxWidth: isMobile ? 70 : 110,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {loggedUserName}
+                </div>
               </div>
+              <svg
+                width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="rgba(255,255,255,0.4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                style={{ flexShrink: 0, transform: showProfileMenu ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 200ms" }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
             </div>
 
             {showProfileMenu && (
               <div
                 style={{
                   position: "absolute",
-                  top: isMobile ? 52 : 60,
+                  top: isMobile ? 52 : 58,
                   right: 0,
-                  background: "#111216",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  borderRadius: 8,
+                  background: "#111318",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 12,
                   display: "flex",
                   flexDirection: "column",
-                  padding: "10px",
-                  width: 160,
+                  overflow: "hidden",
+                  width: 200,
                   zIndex: 4000,
+                  boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
                 }}
               >
-                <div
-                  onClick={() => {
-                    router.push("/profile");
-                    setShowProfileMenu(false);
-                  }}
-                  style={{
-                    padding: "8px 10px",
-                    cursor: "pointer",
-                    fontSize: 14,
-                    color: "#f9fafb",
-                    borderRadius: 6,
-                    marginBottom: 4,
-                    background: "rgba(31,41,55,0.8)",
-                  }}
-                >
-                  Profile
+                {/* User info header */}
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "12px 14px",
+                  borderBottom: "1px solid rgba(255,255,255,0.07)",
+                  background: "rgba(255,255,255,0.02)",
+                }}>
+                  <div
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: "50%",
+                      border: "2px solid rgba(255,255,255,0.12)",
+                      overflow: "hidden",
+                      position: "relative",
+                      background: "#05060a",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "50%",
+                        left: "50%",
+                        width: 260,
+                        height: 260,
+                        borderRadius: "50%",
+                        overflow: "hidden",
+                        transform: `translate(-50%, -50%) scale(${38 / 260})`,
+                        transformOrigin: "center center",
+                        backgroundImage: `url(${profilePic})`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
+                        backgroundPosition: `${avatarCrop?.x ?? 0}px ${avatarCrop?.y ?? 0}px`,
+                      }}
+                    />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#f3f4f6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {loggedUserName}
+                    </div>
+                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>View profile</div>
+                  </div>
                 </div>
 
-                <div
-                  onClick={handleLogout}
-                  style={{
-                    padding: "8px 10px",
-                    cursor: "pointer",
-                    fontSize: 14,
-                    color: "#ccc",
-                    borderRadius: 6,
-                  }}
-                >
-                  Log out
+                {/* Menu items */}
+                <div style={{ padding: "6px" }}>
+                  <div
+                    onClick={() => {
+                      router.push("/profile");
+                      setShowProfileMenu(false);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      padding: "8px 10px",
+                      cursor: "pointer",
+                      fontSize: 13,
+                      color: "#e5e7eb",
+                      borderRadius: 7,
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6, flexShrink: 0 }}>
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    Profile
+                  </div>
+
+                  <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "4px 0" }} />
+
+                  <div
+                    onClick={handleLogout}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 9,
+                      padding: "8px 10px",
+                      cursor: "pointer",
+                      fontSize: 13,
+                      color: "#f87171",
+                      borderRadius: 7,
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(248,113,113,0.08)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Log out
+                  </div>
                 </div>
               </div>
             )}

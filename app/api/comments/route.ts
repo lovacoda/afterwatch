@@ -44,13 +44,17 @@ export async function GET(req: NextRequest) {
     if (episodeParam) where.episode = parseInt(episodeParam, 10);
   }
 
+  // Get current user to check liked status
+  const token = req.cookies.get("afterwatch_token")?.value;
+  const mePayload = token ? verifyAuthToken(token) : null;
+
   const rows = await prisma.comment.findMany({
     where,
     orderBy: { createdAt: "asc" },
     include: {
-      user: {
-        select: { username: true, avatarUrl: true },
-      },
+      user: { select: { username: true, avatarUrl: true } },
+      _count: { select: { likes: true } },
+      likes: mePayload ? { where: { userId: mePayload.id }, select: { id: true } } : false,
     },
   });
 
@@ -63,10 +67,9 @@ export async function GET(req: NextRequest) {
     episode: c.episode,
     createdAt: c.createdAt,
     parentId: c.parentId,
-    user: {
-      username: c.user.username,
-      avatarUrl: c.user.avatarUrl,
-    },
+    user: { username: c.user.username, avatarUrl: c.user.avatarUrl },
+    likes: c._count.likes,
+    likedByMe: mePayload ? (c.likes as any[]).length > 0 : false,
   }));
 
   return NextResponse.json({ ok: true, comments });
@@ -129,6 +132,23 @@ export async function POST(req: NextRequest) {
       },
     },
   });
+
+  if (parentId) {
+    const parent = await prisma.comment.findUnique({ where: { id: parentId } });
+    if (parent && parent.userId !== me.id) {
+      await prisma.notification.create({
+        data: {
+          userId: parent.userId,
+          actorId: me.id,
+          type: "REPLY",
+          commentId: comment.id,
+          parentId: parentId,
+          tmdbId: tmdbId as number,
+          mediaType: type,
+        },
+      });
+    }
+  }
 
   const result = {
     id: comment.id,
