@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { username: string } }
+  { params }: { params: Promise<{ username: string }> }
 ) {
-  const username = decodeURIComponent(params.username).toLowerCase().trim();
+  const { username: rawUsername } = await params;
+  const username = decodeURIComponent(rawUsername).toLowerCase().trim();
 
   const userRaw = await prisma.user.findUnique({
     where: { username },
