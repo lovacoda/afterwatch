@@ -92,6 +92,7 @@ export default function TitlePage() {
 
   const [avatarCropMap, setAvatarCropMap] = useState<{ [username: string]: AvatarCrop }>({});
   const [menuFor, setMenuFor] = useState<{ type: "root" | "reply"; id: number } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ type: "root" | "reply"; id: number } | null>(null);
   const [editText, setEditText] = useState("");
 
@@ -421,8 +422,8 @@ const mapped: TitleData = {
 
   useEffect(() => {
     if (!menuFor) return;
-    function handleClick() { setMenuFor(null); setReportSubMenu(null); }
-    function handleEsc(e: KeyboardEvent) { if (e.key === "Escape") { setMenuFor(null); setReportSubMenu(null); } }
+    function handleClick() { setMenuFor(null); setReportSubMenu(null); setConfirmDelete(null); }
+    function handleEsc(e: KeyboardEvent) { if (e.key === "Escape") { setMenuFor(null); setReportSubMenu(null); setConfirmDelete(null); } }
     document.addEventListener("click", handleClick);
     document.addEventListener("keydown", handleEsc);
     return () => {
@@ -1674,10 +1675,17 @@ const shouldShowGeneralPanel =
                                         Edit
                                       </button>
                                       <div style={menuDividerStyle} />
-                                      <button onClick={() => { setMenuFor(null); deleteComment(c.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                                        Delete
-                                      </button>
+                                      {confirmDelete === c.id ? (
+                                        <div style={{ padding: "6px 10px", display: "flex", gap: 6 }}>
+                                          <button onClick={() => { setConfirmDelete(null); setMenuFor(null); deleteComment(c.id); }} style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "none", background: "#ef4444", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Delete</button>
+                                          <button onClick={() => setConfirmDelete(null)} style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.6)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+                                        </div>
+                                      ) : (
+                                        <button onClick={() => setConfirmDelete(c.id)} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                          Delete
+                                        </button>
+                                      )}
                                     </>
                                   ) : reportedComments.has(c.id) ? (
                                     <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>
@@ -1685,7 +1693,7 @@ const shouldShowGeneralPanel =
                                     <>
                                       <div style={{ padding: "5px 10px 4px", fontSize: 11, color: "rgba(255,255,255,0.35)", letterSpacing: "0.05em" }}>Report reason</div>
                                       {(["Inappropriate", "Spoiler"] as const).map((reason) => (
-                                        <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(c.id)); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                        <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(c.id)); fetch("/api/reports", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commentId: c.id, reason }) }); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
                                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                                           {reason}
                                         </button>
@@ -2153,10 +2161,17 @@ const shouldShowGeneralPanel =
                                                     Edit
                                                   </button>
                                                   <div style={menuDividerStyle} />
-                                                  <button onClick={() => { setMenuFor(null); deleteComment(r.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                                                    Delete
-                                                  </button>
+                                                  {confirmDelete === r.id ? (
+                                                    <div style={{ padding: "6px 10px", display: "flex", gap: 6 }}>
+                                                      <button onClick={() => { setConfirmDelete(null); setMenuFor(null); deleteComment(r.id); }} style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "none", background: "#ef4444", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Delete</button>
+                                                      <button onClick={() => setConfirmDelete(null)} style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.6)", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+                                                    </div>
+                                                  ) : (
+                                                    <button onClick={() => setConfirmDelete(r.id)} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                                      Delete
+                                                    </button>
+                                                  )}
                                                 </>
                                               ) : reportedComments.has(r.id) ? (
                                                 <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>
@@ -2164,7 +2179,7 @@ const shouldShowGeneralPanel =
                                                 <>
                                                   <div style={{ padding: "5px 10px 4px", fontSize: 11, color: "rgba(255,255,255,0.35)", letterSpacing: "0.05em" }}>Report reason</div>
                                                   {(["Inappropriate", "Spoiler"] as const).map((reason) => (
-                                                    <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(r.id)); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                    <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(r.id)); fetch("/api/reports", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commentId: r.id, reason }) }); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
                                                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                                                       {reason}
                                                     </button>

@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       username: user.username,
       email: user.email,
+      avatarUrl: user.avatarUrl ?? null,
     },
   });
 

@@ -1,0 +1,39 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: { username: string } }
+) {
+  const username = decodeURIComponent(params.username).toLowerCase().trim();
+
+  const userRaw = await prisma.user.findUnique({
+    where: { username },
+    select: {
+      id: true,
+      username: true,
+      avatarUrl: true,
+      createdAt: true,
+      _count: { select: { comments: true } },
+    },
+  });
+
+  if (!userRaw) {
+    return NextResponse.json({ ok: false, error: "User not found" }, { status: 404 });
+  }
+
+  const likeCount = await prisma.like.count({
+    where: { comment: { userId: userRaw.id } },
+  });
+
+  return NextResponse.json({
+    ok: true,
+    user: {
+      username: userRaw.username,
+      avatarUrl: userRaw.avatarUrl ?? null,
+      createdAt: userRaw.createdAt,
+      commentCount: userRaw._count.comments,
+      likeCount,
+    },
+  });
+}

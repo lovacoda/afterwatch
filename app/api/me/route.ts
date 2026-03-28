@@ -16,19 +16,22 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, user: null }, { status: 200 });
   }
 
-  const userRaw = await prisma.user.findUnique({
-    where: { id: payload.id },
-    select: {
-      id: true,
-      username: true,
-      email: true,
-      avatarUrl: true,
-      createdAt: true,
-      _count: {
-        select: { comments: true },
+  const [userRaw, likeCount] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: payload.id },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        avatarUrl: true,
+        createdAt: true,
+        _count: {
+          select: { comments: true },
+        },
       },
-    },
-  });
+    }),
+    prisma.like.count({ where: { comment: { userId: payload.id } } }),
+  ]);
 
   if (!userRaw) {
     return NextResponse.json({ ok: false, user: null }, { status: 200 });
@@ -41,7 +44,7 @@ export async function GET(req: NextRequest) {
     avatarUrl: userRaw.avatarUrl,
     createdAt: userRaw.createdAt,
     commentCount: userRaw._count.comments,
-    likeCount: 0,
+    likeCount,
   };
 
   return NextResponse.json({ ok: true, user });

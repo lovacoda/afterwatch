@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add:*)",
+      "Bash(cd \"C:/Users/Mert/Desktop/afterwatch\" && npx prisma migrate dev --name add_user_createdAt 2>&1)",
+      "Bash(pg_isready 2>&1 || echo \"NOT_FOUND\")",
+      "Bash(pg_isready)"
+    ]
+  }
+}

@@ -15,6 +15,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });
   }
 
+  if (username.length < 3 || username.length > 30) {
+    return NextResponse.json({ ok: false, error: "Username must be 3–30 characters" }, { status: 400 });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ ok: false, error: "Invalid email address" }, { status: 400 });
+  }
+
+  if (password.length < 6) {
+    return NextResponse.json({ ok: false, error: "Password must be at least 6 characters" }, { status: 400 });
+  }
+
   const existingUser = await prisma.user.findFirst({
     where: {
       OR: [{ email }, { username }],
@@ -46,6 +58,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       username: user.username,
       email: user.email,
+      avatarUrl: user.avatarUrl ?? null,
     },
   });
 

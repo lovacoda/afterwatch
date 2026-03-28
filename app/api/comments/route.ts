@@ -173,6 +173,36 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, comment: result });
 }
 
+export async function PUT(req: NextRequest) {
+  const me = getUserFromRequest(req);
+  if (!me) {
+    return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+  }
+
+  const body = await req.json();
+  const { id, text } = body as { id: number; text: string };
+
+  if (!id || !text?.trim()) {
+    return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });
+  }
+
+  const comment = await prisma.comment.findUnique({ where: { id } });
+  if (!comment) {
+    return NextResponse.json({ ok: false, error: "Comment not found" }, { status: 404 });
+  }
+
+  if (comment.userId !== me.id) {
+    return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+  }
+
+  const updated = await prisma.comment.update({
+    where: { id },
+    data: { text: text.trim() },
+  });
+
+  return NextResponse.json({ ok: true, comment: { id: updated.id, text: updated.text } });
+}
+
 export async function DELETE(req: NextRequest) {
   const me = getUserFromRequest(req);
   if (!me) {
