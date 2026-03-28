@@ -101,6 +101,17 @@ export default function TitlePage() {
 
   const sortRef = useRef<HTMLDivElement | null>(null);
   const { user } = useAuth();
+  const [isMobile, setIsMobile] = useState(false);
+  const [hiddenComments, setHiddenComments] = useState<Set<number>>(new Set());
+  const [reportedComments, setReportedComments] = useState<Set<number>>(new Set());
+  const [reportSubMenu, setReportSubMenu] = useState<number | null>(null);
+
+  useEffect(() => {
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
   const me: CurrentUser | null = user
     ? { username: user.username, avatarUrl: user.avatarUrl }
     : null;
@@ -138,7 +149,7 @@ export default function TitlePage() {
     avatarUrl?: string,
     size: number = COMMENT_AVATAR_SIZE
   ) => {
-    const src = avatarUrl || "/default_pp.png";
+    const src = avatarUrl || "/default_pp.svg";
     let crop = username ? avatarCropMap[username] : undefined;
     if (!crop) {
       crop = getDefaultCrop();
@@ -338,12 +349,15 @@ const mapped: TitleData = {
 
       const flat: Comment[] = data.comments || [];
 
-      // Initialize likedMap from server data
+      // Initialize likedMap and hiddenComments from server data
       const newLikedMap: { [id: number]: boolean } = {};
+      const newHidden = new Set<number>();
       flat.forEach((c) => {
         if ((c as any).likedByMe) newLikedMap[c.id] = true;
+        if ((c as any).hiddenByMe) newHidden.add(c.id);
       });
       setLikedMap(newLikedMap);
+      setHiddenComments(newHidden);
 
       const byId = new Map<number, Comment>();
       const idSet = new Set<number>();
@@ -403,6 +417,18 @@ const mapped: TitleData = {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [sortMenuOpen]);
+
+  useEffect(() => {
+    if (!menuFor) return;
+    function handleClick() { setMenuFor(null); setReportSubMenu(null); }
+    function handleEsc(e: KeyboardEvent) { if (e.key === "Escape") { setMenuFor(null); setReportSubMenu(null); } }
+    document.addEventListener("click", handleClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("click", handleClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [menuFor]);
 
   const handleEpisodeClick = (ep: EpisodeInfo) => {
     setSelectedEpisode(ep.episode_number);
@@ -470,6 +496,36 @@ const mapped: TitleData = {
       }
     } catch {
       setLikedMap((prev) => ({ ...prev, [commentId]: !prev[commentId] }));
+    }
+  };
+
+  const hideComment = async (commentId: number) => {
+    // Optimistic update
+    setHiddenComments((prev) => new Set(prev).add(commentId));
+    try {
+      await fetch("/api/hidden", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ commentId }),
+      });
+    } catch {
+      // Revert on error
+      setHiddenComments((prev) => { const s = new Set(prev); s.delete(commentId); return s; });
+    }
+  };
+
+  const unhideComment = async (commentId: number) => {
+    setHiddenComments((prev) => { const s = new Set(prev); s.delete(commentId); return s; });
+    try {
+      await fetch("/api/hidden", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ commentId }),
+      });
+    } catch {
+      setHiddenComments((prev) => new Set(prev).add(commentId));
     }
   };
 
@@ -750,6 +806,15 @@ const shouldShowGeneralPanel =
             flex-direction: column;
           }
         }
+        @media (max-width: 900px) {
+          .title-width-container {
+            width: 95% !important;
+          }
+          .title-sidebar {
+            width: 100% !important;
+            min-width: 0 !important;
+          }
+        }
       `}</style>
 
       <div
@@ -765,11 +830,12 @@ const shouldShowGeneralPanel =
       />
 
       <div
+        className="title-width-container"
         style={{
           position: "relative",
           width: "72%",
           margin: "0 auto",
-          paddingTop: 60,
+          paddingTop: isMobile ? 28 : 60,
           paddingBottom: 20,
         }}
       >
@@ -781,9 +847,10 @@ const shouldShowGeneralPanel =
         >
           <div
             style={{
-              fontSize: 46,
+              fontSize: isMobile ? 28 : 46,
               fontWeight: 800,
               letterSpacing: 0.4,
+              lineHeight: 1.2,
             }}
           >
             {data.title}
@@ -839,11 +906,12 @@ const shouldShowGeneralPanel =
       </div>
 
       <div
-        className="title-layout"
+        className="title-layout title-width-container"
         style={{
           position: "relative",
           width: "72%",
-          margin: "0 auto",
+          marginLeft: "12%",
+          marginRight: "auto",
           flex: 1,
           display: "flex",
           gap: 28,
@@ -853,6 +921,7 @@ const shouldShowGeneralPanel =
       >
 {(data.poster || shouldShowEpisodePanel || shouldShowGeneralPanel) && (
   <div
+    className="title-sidebar"
     style={{
       width: 320,
       minWidth: 260,
@@ -862,7 +931,7 @@ const shouldShowGeneralPanel =
       gap: 8,
     }}
   >
-    {data.poster && (
+    {data.poster && !isMobile && (
       <div
         className="title-poster"
         style={{
@@ -1277,8 +1346,7 @@ const shouldShowGeneralPanel =
 
               {sortedRootComments.map((c) => {
                 const isLiked = likedMap[c.id] ?? false;
-                const baseLikes = c.likes ?? 0;
-                const displayLikes = baseLikes + (isLiked ? 1 : 0);
+                const displayLikes = c.likes ?? 0;
 
                 const created = new Date(c.createdAt);
                 const dateStr = created.toLocaleDateString("tr-TR", {
@@ -1291,6 +1359,26 @@ const shouldShowGeneralPanel =
                   minute: "2-digit",
                 });
 
+                const menuBtnStyle: React.CSSProperties = {
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "7px 10px",
+                  border: "none",
+                  background: "transparent",
+                  fontSize: 13,
+                  color: "#e5e7eb",
+                  cursor: "pointer",
+                  borderRadius: 6,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                };
+                const menuDividerStyle: React.CSSProperties = {
+                  height: 1,
+                  background: "rgba(255,255,255,0.06)",
+                  margin: "3px 0",
+                };
+
                 const isOwnComment =
                   !!me && !!c.user?.username && me.username === c.user.username;
                 const isEditingThis =
@@ -1300,18 +1388,28 @@ const shouldShowGeneralPanel =
                   c.user?.avatarUrl ||
                   (me && c.user?.username === me.username ? me.avatarUrl : undefined);
 
+                const isHidden = hiddenComments.has(c.id);
+
                 return (
                   <div
                     key={c.id}
                     style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 12,
                       marginTop: 18,
                       paddingTop: 18,
                       borderTop: "1px solid rgba(255,255,255,0.06)",
                     }}
                   >
+                    <div style={{ position: "relative" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: 12,
+                          filter: isHidden ? "blur(5px)" : "none",
+                          opacity: isHidden ? 0.22 : 1,
+                          pointerEvents: isHidden ? "none" : "auto",
+                        }}
+                      >
                     {renderAvatar(
                       c.user?.username,
                       avatarUrlForComment,
@@ -1477,7 +1575,7 @@ const shouldShowGeneralPanel =
                               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                             </svg>
                             {displayLikes > 0 && (
-                              <span style={{ fontSize: 12, fontWeight: 600, color: "#f87171", marginTop: 2 }}>
+                              <span style={{ fontSize: 12, fontWeight: 600, color: "#ffffff", marginTop: 2 }}>
                                 {displayLikes}
                               </span>
                             )}
@@ -1501,7 +1599,7 @@ const shouldShowGeneralPanel =
                           </button>
                         </div>
 
-                        {isOwnComment && (
+                        {(isOwnComment || !!me) && (
                           <div
                             style={{
                               position: "absolute",
@@ -1510,19 +1608,18 @@ const shouldShowGeneralPanel =
                             }}
                           >
                             <button
-                              onClick={() =>
+                              onClick={() => {
+                                setReportSubMenu(null);
                                 setMenuFor((prev) =>
-                                  prev &&
-                                  prev.type === "root" &&
-                                  prev.id === c.id
+                                  prev && prev.type === "root" && prev.id === c.id
                                     ? null
                                     : { type: "root", id: c.id }
-                                )
-                              }
+                                );
+                              }}
                               style={{
                                 border: "none",
                                 background: "transparent",
-                                padding: 0,
+                                padding: "6px 8px",
                                 margin: 0,
                                 cursor: "pointer",
                                 color: "#E5E7EB",
@@ -1532,84 +1629,64 @@ const shouldShowGeneralPanel =
                                 position: "relative",
                               }}
                             >
-                              <span
-                                style={{
-                                  fontSize: 22,
-                                  lineHeight: 1,
-                                }}
-                              >
-                                ⋮
-                              </span>
+                              <span style={{ fontSize: 22, lineHeight: 1 }}>⋮</span>
                             </button>
                             {menuFor &&
                               menuFor.type === "root" &&
                               menuFor.id === c.id && (
                                 <div
+                                  onClick={(e) => e.stopPropagation()}
                                   style={{
                                     position: "absolute",
                                     top: "100%",
                                     right: 0,
                                     marginTop: 4,
-                                    background: "#18181b",
-                                    borderRadius: 6,
-                                    border:
-                                      "1px solid rgba(255,255,255,0.12)",
-                                    boxShadow:
-                                      "0 8px 20px rgba(0,0,0,0.8)",
-                                    padding: "4px 0",
+                                    background: "#111318",
+                                    borderRadius: 10,
+                                    border: "1px solid rgba(255,255,255,0.1)",
+                                    boxShadow: "0 8px 24px rgba(0,0,0,0.7)",
+                                    padding: "5px",
                                     zIndex: 10,
-                                    minWidth: 120,
+                                    minWidth: 130,
                                   }}
                                 >
-                                  <button
-                                    onClick={() => {
-                                      setMenuFor(null);
-                                      setEditing({
-                                        type: "root",
-                                        id: c.id,
-                                      });
-                                      setEditText(c.text);
-                                    }}
-                                    style={{
-                                      width: "100%",
-                                      textAlign: "left",
-                                      padding: "6px 12px",
-                                      border: "none",
-                                      background: "transparent",
-                                      fontSize: 13,
-                                      color: "#F9FAFB",
-                                      cursor: "pointer",
-                                    }}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setMenuFor(null);
-                                      deleteComment(c.id);
-                                    }}
-                                    style={{
-                                      width: "100%",
-                                      textAlign: "left",
-                                      padding: "6px 12px",
-                                      border: "none",
-                                      background: "transparent",
-                                      fontSize: 13,
-                                      color: "#fca5a5",
-                                      cursor: "pointer",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 7,
-                                    }}
-                                  >
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <polyline points="3 6 5 6 21 6" />
-                                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                      <path d="M10 11v6M14 11v6" />
-                                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                    </svg>
-                                    Delete
-                                  </button>
+                                  {isOwnComment ? (
+                                    <>
+                                      <button onClick={() => { setMenuFor(null); setEditing({ type: "root", id: c.id }); setEditText(c.text); }} style={menuBtnStyle} onMouseEnter={(e) => e.currentTarget.style.background="rgba(255,255,255,0.06)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity:0.7,flexShrink:0 }}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        Edit
+                                      </button>
+                                      <div style={menuDividerStyle} />
+                                      <button onClick={() => { setMenuFor(null); deleteComment(c.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                        Delete
+                                      </button>
+                                    </>
+                                  ) : reportedComments.has(c.id) ? (
+                                    <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>
+                                  ) : reportSubMenu === c.id ? (
+                                    <>
+                                      <div style={{ padding: "5px 10px 4px", fontSize: 11, color: "rgba(255,255,255,0.35)", letterSpacing: "0.05em" }}>Report reason</div>
+                                      {(["Inappropriate", "Spoiler"] as const).map((reason) => (
+                                        <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(c.id)); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                          {reason}
+                                        </button>
+                                      ))}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button onClick={() => { setMenuFor(null); hideComment(c.id); }} style={menuBtnStyle} onMouseEnter={(e) => e.currentTarget.style.background="rgba(255,255,255,0.06)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity:0.7,flexShrink:0 }}><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                        Hide
+                                      </button>
+                                      <div style={menuDividerStyle} />
+                                      <button onClick={() => setReportSubMenu(c.id)} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        Report
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               )}
                           </div>
@@ -1706,16 +1783,25 @@ const shouldShowGeneralPanel =
                         </div>
                       )}
 
-                      {c.replies && c.replies.length > 0 && (
-                        <div
-                          style={{
-                            marginTop: 10,
-                            marginLeft: 52,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 12,
-                          }}
-                        >
+                    </div>{/* close content div */}
+                    </div>{/* close blur content div */}
+                    {isHidden && (
+                      <div style={{ position: "absolute", inset: 0, zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, pointerEvents: "none" }}>
+                        <span style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Hidden</span>
+                        <button onClick={() => unhideComment(c.id)} style={{ pointerEvents: "auto", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, padding: "4px 14px", color: "rgba(255,255,255,0.7)", fontSize: 12, cursor: "pointer" }}>Click to show</button>
+                      </div>
+                    )}
+                    </div>{/* close overflow:hidden wrapper */}
+                    {c.replies && c.replies.length > 0 && (
+                      <div
+                        style={{
+                          marginTop: 10,
+                          marginLeft: 52,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 12,
+                        }}
+                      >
                           {c.replies.map((r) => {
                             const rCreated = new Date(r.createdAt);
                             const rDateStr = rCreated.toLocaleDateString(
@@ -1736,15 +1822,15 @@ const shouldShowGeneralPanel =
 
                             const isLikedReply =
                               likedMap[r.id] ?? false;
-                            const baseLikesReply = r.likes ?? 0;
-                            const displayLikesReply =
-                              baseLikesReply +
-                              (isLikedReply ? 1 : 0);
+                            const displayLikesReply = r.likes ?? 0;
 
                             const isOwnReply =
                               !!me &&
                               !!r.user?.username &&
                               me.username === r.user.username;
+
+                            const isHiddenReply = hiddenComments.has(r.id);
+
                             const isEditingReply =
                               !!editing &&
                               editing.type === "reply" &&
@@ -1760,13 +1846,21 @@ const shouldShowGeneralPanel =
                               <div
                                 key={r.id}
                                 style={{
-                                  display: "flex",
-                                  alignItems: "flex-start",
-                                  gap: 10,
                                   paddingTop: 12,
                                   borderTop: "1px solid rgba(255,255,255,0.06)",
                                 }}
                               >
+                                <div style={{ position: "relative" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "flex-start",
+                                      gap: 10,
+                                      filter: isHiddenReply ? "blur(5px)" : "none",
+                                      opacity: isHiddenReply ? 0.22 : 1,
+                                      pointerEvents: isHiddenReply ? "none" : "auto",
+                                    }}
+                                  >
                                 {renderAvatar(
                                   r.user?.username,
                                   avatarUrlForReply,
@@ -1944,7 +2038,7 @@ const shouldShowGeneralPanel =
                                             style={{
                                               fontSize: 12,
                                               fontWeight: 600,
-                                              color: "#f87171",
+                                              color: "#ffffff",
                                               marginTop: 1,
                                             }}
                                           >
@@ -1975,7 +2069,7 @@ const shouldShowGeneralPanel =
                                       </button>
                                     </div>
 
-                                    {isOwnReply && (
+                                    {(isOwnReply || !!me) && (
                                       <div
                                         style={{
                                           position: "absolute",
@@ -1999,7 +2093,7 @@ const shouldShowGeneralPanel =
                                           style={{
                                             border: "none",
                                             background: "transparent",
-                                            padding: 0,
+                                            padding: "6px 8px",
                                             margin: 0,
                                             cursor: "pointer",
                                             color: "#E5E7EB",
@@ -2022,84 +2116,77 @@ const shouldShowGeneralPanel =
                                           menuFor.type === "reply" &&
                                           menuFor.id === r.id && (
                                             <div
+                                              onClick={(e) => e.stopPropagation()}
                                               style={{
                                                 position: "absolute",
                                                 top: "100%",
                                                 right: 0,
                                                 marginTop: 4,
-                                                background: "#18181b",
-                                                borderRadius: 6,
-                                                border:
-                                                  "1px solid rgba(255,255,255,0.12)",
-                                                boxShadow:
-                                                  "0 8px 20px rgba(0,0,0,0.8)",
-                                                padding: "4px 0",
+                                                background: "#111318",
+                                                borderRadius: 10,
+                                                border: "1px solid rgba(255,255,255,0.1)",
+                                                boxShadow: "0 8px 24px rgba(0,0,0,0.7)",
+                                                padding: "5px",
                                                 zIndex: 10,
-                                                minWidth: 120,
+                                                minWidth: 130,
                                               }}
                                             >
-                                              <button
-                                                onClick={() => {
-                                                  setMenuFor(null);
-                                                  setEditing({
-                                                    type: "reply",
-                                                    id: r.id,
-                                                  });
-                                                  setEditText(r.text);
-                                                }}
-                                                style={{
-                                                  width: "100%",
-                                                  textAlign: "left",
-                                                  padding: "6px 12px",
-                                                  border: "none",
-                                                  background:
-                                                    "transparent",
-                                                  fontSize: 13,
-                                                  color: "#F9FAFB",
-                                                  cursor: "pointer",
-                                                }}
-                                              >
-                                                Edit
-                                              </button>
-                                              <button
-                                                onClick={() => {
-                                                  setMenuFor(null);
-                                                  deleteComment(r.id);
-                                                }}
-                                                style={{
-                                                  width: "100%",
-                                                  textAlign: "left",
-                                                  padding: "6px 12px",
-                                                  border: "none",
-                                                  background: "transparent",
-                                                  fontSize: 13,
-                                                  color: "#fca5a5",
-                                                  cursor: "pointer",
-                                                  display: "flex",
-                                                  alignItems: "center",
-                                                  gap: 7,
-                                                }}
-                                              >
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                  <polyline points="3 6 5 6 21 6" />
-                                                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                  <path d="M10 11v6M14 11v6" />
-                                                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                                </svg>
-                                                Delete
-                                              </button>
+                                              {isOwnReply ? (
+                                                <>
+                                                  <button onClick={() => { setMenuFor(null); setEditing({ type: "reply", id: r.id }); setEditText(r.text); }} style={menuBtnStyle} onMouseEnter={(e) => e.currentTarget.style.background="rgba(255,255,255,0.06)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity:0.7,flexShrink:0 }}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                    Edit
+                                                  </button>
+                                                  <div style={menuDividerStyle} />
+                                                  <button onClick={() => { setMenuFor(null); deleteComment(r.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                                    Delete
+                                                  </button>
+                                                </>
+                                              ) : reportedComments.has(r.id) ? (
+                                                <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>
+                                              ) : reportSubMenu === r.id ? (
+                                                <>
+                                                  <div style={{ padding: "5px 10px 4px", fontSize: 11, color: "rgba(255,255,255,0.35)", letterSpacing: "0.05em" }}>Report reason</div>
+                                                  {(["Inappropriate", "Spoiler"] as const).map((reason) => (
+                                                    <button key={reason} onClick={() => { setMenuFor(null); setReportSubMenu(null); setReportedComments((p) => new Set(p).add(r.id)); }} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                                      {reason}
+                                                    </button>
+                                                  ))}
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <button onClick={() => { setMenuFor(null); hideComment(r.id); }} style={menuBtnStyle} onMouseEnter={(e) => e.currentTarget.style.background="rgba(255,255,255,0.06)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity:0.7,flexShrink:0 }}><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                                    Hide
+                                                  </button>
+                                                  <div style={menuDividerStyle} />
+                                                  <button onClick={() => setReportSubMenu(r.id)} style={{ ...menuBtnStyle, color: "#fbbf24" }} onMouseEnter={(e) => e.currentTarget.style.background="rgba(251,191,36,0.07)"} onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink:0 }}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                                    Report
+                                                  </button>
+                                                </>
+                                              )}
                                             </div>
                                           )}
                                       </div>
                                     )}
-                                  </div>
-                                </div>
+                                  </div>{/* close actions outer */}
+                                  </div>{/* close reply content div */}
+                                  </div>{/* close reply blur div */}
+                                  {isHiddenReply && (
+                                    <div style={{ position: "absolute", inset: 0, zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, pointerEvents: "none" }}>
+                                      <span style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", letterSpacing: "0.08em", textTransform: "uppercase" }}>Hidden</span>
+                                      <button onClick={() => unhideComment(r.id)} style={{ pointerEvents: "auto", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, padding: "4px 14px", color: "rgba(255,255,255,0.7)", fontSize: 12, cursor: "pointer" }}>Click to show</button>
+                                    </div>
+                                  )}
+                                </div>{/* close overflow:hidden wrapper */}
                               </div>
                             );
                           })}
                         </div>
                       )}
-                    </div>
                   </div>
                 );
               })}

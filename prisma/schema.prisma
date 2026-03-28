@@ -19,6 +19,7 @@ model User {
   notifications         Notification[] @relation("NotificationRecipient")
   triggeredNotifications Notification[] @relation("NotificationActor")
   likes                 Like[]
+  hiddenComments        HiddenComment[]
 }
 
 model Notification {
@@ -48,10 +49,23 @@ model Comment {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
   userId    Int
-  likes     Like[]
+  likes          Like[]
+  hiddenByUsers  HiddenComment[]
 }
 
 model Like {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  commentId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commentId])
+}
+
+model HiddenComment {
   id        Int      @id @default(autoincrement())
   userId    Int
   commentId Int

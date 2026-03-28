@@ -16,6 +16,7 @@ const AVATAR_SIZE = 96;
 const CROP_SIZE = 260;
 
 export default function ProfilePage() {
+  const [isMobile, setIsMobile] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [user, setUser] = useState<MeUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +39,13 @@ export default function ProfilePage() {
   const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   useEffect(() => {
     async function fetchMe() {
@@ -85,7 +93,7 @@ export default function ProfilePage() {
     fetchMe();
   }, []);
 
-  const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.png";
+  const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.svg";
 
   const joinedText = user?.joinedAt
     ? new Date(user.joinedAt).toLocaleDateString("en-US", { year: "numeric", month: "short" })
@@ -207,7 +215,7 @@ export default function ProfilePage() {
         fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
         display: "flex",
         justifyContent: "center",
-        padding: "48px 20px 60px",
+        padding: isMobile ? "24px 16px 40px" : "48px 20px 60px",
         boxSizing: "border-box",
       }}
     >
@@ -233,8 +241,11 @@ export default function ProfilePage() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 24,
+                gap: isMobile ? 16 : 24,
                 paddingBottom: 28,
+                flexDirection: isMobile ? "column" : "row",
+                alignItems: isMobile ? "center" : "center",
+                textAlign: isMobile ? "center" : "left",
                 borderBottom: "1px solid rgba(255,255,255,0.07)",
                 marginBottom: 28,
               }}
@@ -304,38 +315,6 @@ export default function ProfilePage() {
                 <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginBottom: 12 }}>
                   Member since {joinedText}
                 </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button
-                    onClick={() => console.log("Edit profile")}
-                    style={{
-                      padding: "6px 16px",
-                      borderRadius: 999,
-                      border: "1px solid rgba(255,255,255,0.15)",
-                      background: "rgba(255,255,255,0.06)",
-                      color: "#E5E7EB",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Edit profile
-                  </button>
-                  <button
-                    onClick={() => console.log("Change password")}
-                    style={{
-                      padding: "6px 16px",
-                      borderRadius: 999,
-                      border: "1px solid rgba(255,255,255,0.15)",
-                      background: "rgba(255,255,255,0.06)",
-                      color: "#E5E7EB",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Change password
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -343,7 +322,7 @@ export default function ProfilePage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: isMobile ? "1fr 1fr" : "1fr 1fr",
                 gap: 12,
                 marginBottom: 28,
               }}
@@ -374,27 +353,6 @@ export default function ProfilePage() {
               ))}
             </div>
 
-            {/* Account info */}
-            <div
-              style={{
-                padding: "16px 20px",
-                borderRadius: 14,
-                background: "rgba(255,255,255,0.03)",
-                border: "1px solid rgba(255,255,255,0.07)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                fontSize: 14,
-              }}
-            >
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>
-                Account
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                <span style={{ color: "rgba(255,255,255,0.45)" }}>Email</span>
-                <span>{user.email || "—"}</span>
-              </div>
-            </div>
           </>
         )}
       </div>

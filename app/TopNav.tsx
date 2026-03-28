@@ -19,7 +19,7 @@ export default function TopNav() {
 
   const userLoggedIn = !!user;
   const loggedUserName = user?.username || "";
-  const profilePic = user?.avatarUrl || "/default_pp.png";
+  const profilePic = user?.avatarUrl || "/default_pp.svg";
 
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
@@ -46,7 +46,7 @@ export default function TopNav() {
   useEffect(() => {
     function checkWidth() {
       if (typeof window === "undefined") return;
-      setIsMobile(window.innerWidth <= 768);
+      setIsMobile(window.innerWidth <= 900);
     }
     checkWidth();
     window.addEventListener("resize", checkWidth);
@@ -95,6 +95,28 @@ export default function TopNav() {
     window.addEventListener("click", handleClickOutside);
     return () => window.removeEventListener("click", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (showSignup) {
+        setShowSignup(false);
+        setSignupError("");
+        setSignupUsername("");
+        setSignupEmail("");
+        setSignupPassword("");
+        setSignupSuccess(false);
+      }
+      if (showLogin) {
+        setShowLogin(false);
+        setLoginError("");
+        setLoginEmail("");
+        setLoginPassword("");
+      }
+    }
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [showSignup, showLogin]);
 
   useEffect(() => {
     if (!user) {
@@ -299,25 +321,24 @@ export default function TopNav() {
     position: "sticky",
     top: 0,
     zIndex: 2000,
-    height: isMobile ? 60 : 70,
+    minHeight: isMobile ? 56 : 70,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: isMobile ? "0 12px 6px" : "0 22px",
+    padding: isMobile ? "8px 14px" : "0 22px",
     borderBottom: "1px solid rgba(255,255,255,0.08)",
     backdropFilter: "blur(18px)",
-    background: "linear-gradient(to bottom, rgba(3,7,18,0.9), rgba(3,7,18,0.6), transparent)",
-    columnGap: isMobile ? 10 : 32,
-    rowGap: 8,
-    flexWrap: isMobile ? "wrap" : "nowrap",
+    background: "linear-gradient(to bottom, rgba(3,7,18,0.95), rgba(3,7,18,0.7), transparent)",
+    columnGap: isMobile ? 8 : 32,
+    rowGap: 0,
+    flexWrap: "nowrap",
   };
 
   const leftStyle: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
-    gap: isMobile ? 16 : 32,
+    gap: isMobile ? 14 : 32,
     flexShrink: 0,
-    minWidth: 0,
   };
 
   const navLinksStyle: React.CSSProperties = {
@@ -332,11 +353,8 @@ export default function TopNav() {
   const searchWrapperStyle: React.CSSProperties = {
     position: "relative",
     display: "flex",
-    justifyContent: isMobile ? "flex-start" : "flex-end",
-    flex: isMobile ? "1 0 100%" : 1,
-    marginRight: isMobile ? 0 : 0,
-    marginTop: isMobile ? 6 : 0,
-    order: isMobile ? 2 : 0,
+    justifyContent: "flex-end",
+    flex: 1,
   };
 
   const searchInputStyle: React.CSSProperties = {
@@ -443,87 +461,83 @@ export default function TopNav() {
           style={searchWrapperStyle}
           onClick={(e) => e.stopPropagation()}
         >
-          <div style={{ position: "relative", width: isMobile ? "100%" : 240, display: "flex", alignItems: "center" }}>
-          <svg
-            width="15" height="15" viewBox="0 0 24 24" fill="none"
-            stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-            style={{ position: "absolute", left: 12, pointerEvents: "none", flexShrink: 0 }}
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            placeholder="Search a title…"
-            value={searchText}
-            onChange={(e) => handleSearch(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onFocus={() => {
-              if (searchText.trim().length >= 2) {
-                handleSearch(searchText);
-              }
-            }}
-            style={searchInputStyle}
-          />
+          {isMobile ? (
+            <div
+              onClick={() => router.push("/search")}
+              style={{ cursor: "pointer", opacity: 0.6, display: "flex", alignItems: "center", padding: "4px" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+          ) : (
+            <div style={{ position: "relative", width: 240, display: "flex", alignItems: "center" }}>
+              <svg
+                width="15" height="15" viewBox="0 0 24 24" fill="none"
+                stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                style={{ position: "absolute", left: 12, pointerEvents: "none", flexShrink: 0 }}
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                placeholder="Search a title…"
+                value={searchText}
+                onChange={(e) => handleSearch(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => {
+                  if (searchText.trim().length >= 2) {
+                    handleSearch(searchText);
+                  }
+                }}
+                style={searchInputStyle}
+              />
 
-          {searchResults.length > 0 && (
-            <div className="search-dropdown" style={searchDropdownStyle}>
-              {searchResults.map((r, i) => (
-                <div
-                  key={i}
-                  onClick={() => {
-                    router.push(`/title/${r.type}/${r.id}`);
-                    setSearchResults([]);
-                    setHighlightIndex(-1);
-                  }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "8px 10px",
-                    cursor: "pointer",
-                    borderBottom: "1px solid rgba(255,255,255,0.08)",
-                    backgroundColor: i === highlightIndex ? "#1b1f2b" : "transparent",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 34,
-                      height: 50,
-                      background: "#15171c",
-                      borderRadius: 6,
-                      overflow: "hidden",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <img
-                      src={r.img}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
+              {searchResults.length > 0 && (
+                <div className="search-dropdown" style={searchDropdownStyle}>
+                  {searchResults.map((r, i) => (
+                    <div
+                      key={i}
+                      onClick={() => {
+                        router.push(`/title/${r.type}/${r.id}`);
+                        setSearchResults([]);
+                        setHighlightIndex(-1);
                       }}
-                    />
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: 13,
-                      opacity: 0.8,
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {r.title}
-                  </div>
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "8px 10px",
+                        cursor: "pointer",
+                        borderBottom: "1px solid rgba(255,255,255,0.08)",
+                        backgroundColor: i === highlightIndex ? "#1b1f2b" : "transparent",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 34,
+                          height: 50,
+                          background: "#15171c",
+                          borderRadius: 6,
+                          overflow: "hidden",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <img src={r.img} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      </div>
+                      <div style={{ fontSize: 13, opacity: 0.8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {r.title}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
-          </div>
         </div>
 
         {!userLoggedIn && (
@@ -615,8 +629,9 @@ export default function TopNav() {
                   style={{
                     position: "absolute",
                     top: 34,
-                    right: -12,
-                    width: 320,
+                    right: isMobile ? -50 : -12,
+                    width: isMobile ? "calc(100vw - 28px)" : 320,
+                    maxWidth: 320,
                     maxHeight: 440,
                     background: "#111318",
                     border: "1px solid rgba(255,255,255,0.1)",
@@ -690,7 +705,7 @@ export default function TopNav() {
                             border: "1px solid rgba(255,255,255,0.1)",
                           }}>
                             <img
-                              src={n.actor?.avatarUrl || "/default_pp.png"}
+                              src={n.actor?.avatarUrl || "/default_pp.svg"}
                               style={{ width: "100%", height: "100%", objectFit: "cover" }}
                             />
                           </div>
@@ -764,33 +779,19 @@ export default function TopNav() {
                   position: "relative",
                   background: "#05060a",
                   flexShrink: 0,
+                  backgroundImage: `url(${profilePic})`,
+                  backgroundRepeat: "no-repeat",
+                  backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
+                  backgroundPosition: `${((avatarCrop?.x ?? -26) * 32) / 260}px ${((avatarCrop?.y ?? -26) * 32) / 260}px`,
                 }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    width: 260,
-                    height: 260,
-                    borderRadius: "50%",
-                    overflow: "hidden",
-                    transform: `translate(-50%, -50%) scale(${32 / 260})`,
-                    transformOrigin: "center center",
-                    backgroundImage: `url(${profilePic})`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
-                    backgroundPosition: `${avatarCrop?.x ?? 0}px ${avatarCrop?.y ?? 0}px`,
-                  }}
-                />
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              />
+              {!isMobile && (
                 <div
                   style={{
                     fontSize: 13,
                     fontWeight: 600,
                     color: "#f3f4f6",
-                    maxWidth: isMobile ? 70 : 110,
+                    maxWidth: 110,
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -799,7 +800,7 @@ export default function TopNav() {
                 >
                   {loggedUserName}
                 </div>
-              </div>
+              )}
               <svg
                 width="12" height="12" viewBox="0 0 24 24" fill="none"
                 stroke="rgba(255,255,255,0.4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
@@ -813,7 +814,7 @@ export default function TopNav() {
               <div
                 style={{
                   position: "absolute",
-                  top: isMobile ? 52 : 58,
+                  top: 46,
                   right: 0,
                   background: "#111318",
                   border: "1px solid rgba(255,255,255,0.1)",
@@ -842,29 +843,13 @@ export default function TopNav() {
                       borderRadius: "50%",
                       border: "2px solid rgba(255,255,255,0.12)",
                       overflow: "hidden",
-                      position: "relative",
-                      background: "#05060a",
                       flexShrink: 0,
+                      backgroundImage: `url(${profilePic})`,
+                      backgroundRepeat: "no-repeat",
+                      backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
+                      backgroundPosition: `${((avatarCrop?.x ?? -26) * 38) / 260}px ${((avatarCrop?.y ?? -26) * 38) / 260}px`,
                     }}
-                  >
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: "50%",
-                        left: "50%",
-                        width: 260,
-                        height: 260,
-                        borderRadius: "50%",
-                        overflow: "hidden",
-                        transform: `translate(-50%, -50%) scale(${38 / 260})`,
-                        transformOrigin: "center center",
-                        backgroundImage: `url(${profilePic})`,
-                        backgroundRepeat: "no-repeat",
-                        backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
-                        backgroundPosition: `${avatarCrop?.x ?? 0}px ${avatarCrop?.y ?? 0}px`,
-                      }}
-                    />
-                  </div>
+                  />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: "#f3f4f6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {loggedUserName}
@@ -933,6 +918,14 @@ export default function TopNav() {
 
       {showSignup && (
         <div
+          onClick={() => {
+            setShowSignup(false);
+            setSignupError("");
+            setSignupUsername("");
+            setSignupEmail("");
+            setSignupPassword("");
+            setSignupSuccess(false);
+          }}
           style={{
             position: "fixed",
             top: 0,
@@ -1106,6 +1099,12 @@ export default function TopNav() {
 
       {showLogin && (
         <div
+          onClick={() => {
+            setShowLogin(false);
+            setLoginError("");
+            setLoginEmail("");
+            setLoginPassword("");
+          }}
           style={{
             position: "fixed",
             top: 0,
@@ -1158,7 +1157,7 @@ export default function TopNav() {
                 <div style={{ fontSize: 20, fontWeight: 600 }}>Log in</div>
 
                 <input
-                  placeholder="Email"
+                  placeholder="Email or username"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   style={{

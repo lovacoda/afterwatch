@@ -55,6 +55,7 @@ export async function GET(req: NextRequest) {
       user: { select: { username: true, avatarUrl: true } },
       _count: { select: { likes: true } },
       likes: mePayload ? { where: { userId: mePayload.id }, select: { id: true } } : false,
+      hiddenByUsers: mePayload ? { where: { userId: mePayload.id }, select: { id: true } } : false,
     },
   });
 
@@ -70,6 +71,7 @@ export async function GET(req: NextRequest) {
     user: { username: c.user.username, avatarUrl: c.user.avatarUrl },
     likes: c._count.likes,
     likedByMe: mePayload ? (c.likes as any[]).length > 0 : false,
+    hiddenByMe: mePayload ? (c.hiddenByUsers as any[]).length > 0 : false,
   }));
 
   return NextResponse.json({ ok: true, comments });
