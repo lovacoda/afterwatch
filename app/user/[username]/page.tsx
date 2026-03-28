@@ -1,17 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@/app/AuthContext";
 
 const AVATAR_SIZE = 96;
 const CROP_SIZE = 260;
 
-type PublicUser = {
+type ProfileUser = {
   username: string;
   avatarUrl?: string | null;
   createdAt: string;
   commentCount: number;
   likeCount: number;
+};
+
+type FavoriteTitle = {
+  id: number;
+  tmdbId: number;
+  mediaType: string;
+  title: string;
+  posterPath: string | null;
+};
+
+type TmdbSearchResult = {
+  id: number;
+  media_type: string;
+  title?: string;
+  name?: string;
+  poster_path?: string | null;
 };
 
 function getAvatarCrop(username: string) {
@@ -24,17 +41,59 @@ function getAvatarCrop(username: string) {
   }
 }
 
+function clampCrop(x: number, y: number, scale: number) {
+  const min = CROP_SIZE * (1 - scale);
+  return {
+    x: Math.min(0, Math.max(min, x)),
+    y: Math.min(0, Math.max(min, y)),
+  };
+}
+
 export default function UserProfilePage() {
   const params = useParams();
   const router = useRouter();
-  const username = decodeURIComponent((params.username as string) || "");
+  const { user: authUser, loading: authLoading } = useAuth();
+  const username = decodeURIComponent((params.username as string) || "").toLowerCase();
 
-  const [user, setUser] = useState<PublicUser | null>(null);
+  const isOwn = !authLoading && authUser?.username?.toLowerCase() === username;
+
+  // Profile data
+  const [user, setUser] = useState<ProfileUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [crop, setCrop] = useState<{ scale: number; x: number; y: number } | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+
+  // Avatar crop (display)
+  const [avatarScale, setAvatarScale] = useState(1.2);
+  const [avatarOffsetX, setAvatarOffsetX] = useState(0);
+  const [avatarOffsetY, setAvatarOffsetY] = useState(0);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  // Lightbox (others' profiles)
   const [avatarOpen, setAvatarOpen] = useState(false);
+
+  // Avatar editing (own profile)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [showPhotoOptions, setShowPhotoOptions] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [cropScale, setCropScale] = useState(1.2);
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+  const [isPanning, setIsPanning] = useState(false);
+  const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null);
+  const [cropSaved, setCropSaved] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Favorites
+  const [favorites, setFavorites] = useState<FavoriteTitle[]>([]);
+  const [showFavSearch, setShowFavSearch] = useState(false);
+  const [favQuery, setFavQuery] = useState("");
+  const [favResults, setFavResults] = useState<TmdbSearchResult[]>([]);
+  const [favSearching, setFavSearching] = useState(false);
+  const favSearchRef = useRef<HTMLDivElement | null>(null);
+  const favInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     function check() { setIsMobile(window.innerWidth <= 900); }
@@ -45,7 +104,22 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     if (!username) return;
-    setCrop(getAvatarCrop(username));
+
+    const crop = getAvatarCrop(username);
+    if (crop) {
+      setAvatarScale(crop.scale);
+      setAvatarOffsetX(crop.x);
+      setAvatarOffsetY(crop.y);
+      setCropScale(crop.scale);
+      setCropX(crop.x);
+      setCropY(crop.y);
+    } else {
+      const c = (CROP_SIZE - CROP_SIZE * 1.2) / 2;
+      setAvatarOffsetX(c);
+      setAvatarOffsetY(c);
+      setCropX(c);
+      setCropY(c);
+    }
 
     fetch(`/api/user/${encodeURIComponent(username)}`)
       .then((r) => r.json())
@@ -55,21 +129,163 @@ export default function UserProfilePage() {
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
+
+    fetch(`/api/user/${encodeURIComponent(username)}/favorites`)
+      .then((r) => r.json())
+      .then((data) => { if (data.ok) setFavorites(data.favorites); })
+      .catch(() => {});
   }, [username]);
 
-  const avatarSrc = user?.avatarUrl || "/default_pp.png";
+  // Sync avatarPreview with user.avatarUrl
+  useEffect(() => {
+    if (user?.avatarUrl) setAvatarPreview(user.avatarUrl);
+  }, [user?.avatarUrl]);
+
+  // Close fav search on outside click
+  useEffect(() => {
+    if (!showFavSearch) return;
+    function handleClick(e: MouseEvent) {
+      if (favSearchRef.current && !favSearchRef.current.contains(e.target as Node)) {
+        setShowFavSearch(false);
+        setFavQuery("");
+        setFavResults([]);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showFavSearch]);
+
+  // TMDB search debounce
+  useEffect(() => {
+    if (!favQuery.trim()) { setFavResults([]); return; }
+    const key = process.env.NEXT_PUBLIC_TMDB_API_KEY;
+    const timer = setTimeout(() => {
+      setFavSearching(true);
+      fetch(`https://api.themoviedb.org/3/search/multi?api_key=${key}&query=${encodeURIComponent(favQuery)}&page=1`)
+        .then((r) => r.json())
+        .then((d) => {
+          const filtered = (d.results || []).filter(
+            (r: TmdbSearchResult) => (r.media_type === "movie" || r.media_type === "tv") && (r.title || r.name)
+          ).slice(0, 6);
+          setFavResults(filtered);
+        })
+        .catch(() => {})
+        .finally(() => setFavSearching(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [favQuery]);
+
+  // Avatar crop changed event listener (for TopNav sync)
+  useEffect(() => {
+    function onCropChanged() {
+      const crop = getAvatarCrop(username);
+      if (crop) {
+        setAvatarScale(crop.scale);
+        setAvatarOffsetX(crop.x);
+        setAvatarOffsetY(crop.y);
+      }
+    }
+    window.addEventListener("afterwatch_avatarCrop_changed", onCropChanged);
+    return () => window.removeEventListener("afterwatch_avatarCrop_changed", onCropChanged);
+  }, [username]);
+
+  const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.png";
   const memberSince = user
     ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
     : "";
 
-  const scale = crop?.scale ?? 1.2;
-  const offsetX = crop?.x ?? (CROP_SIZE - CROP_SIZE * 1.2) / 2;
-  const offsetY = crop?.y ?? (CROP_SIZE - CROP_SIZE * 1.2) / 2;
+  // Avatar edit handlers
+  const openAvatarAction = () => {
+    if (!isOwn) { setAvatarOpen(true); return; }
+    if (avatarPreview || user?.avatarUrl) setShowPhotoOptions(true);
+    else setShowAvatarModal(true);
+  };
 
-  const stats = user ? [
-    { label: "Comments", value: user.commentCount },
-    { label: "Likes received", value: user.likeCount },
-  ] : [];
+  async function handleRemovePhoto() {
+    setShowPhotoOptions(false);
+    await fetch("/api/profile/avatar", { method: "DELETE", credentials: "include" });
+    setAvatarPreview(null);
+    setUser((p) => p ? { ...p, avatarUrl: null } : p);
+    try { window.localStorage.removeItem(`afterwatch_avatarCrop_${username}`); } catch {}
+    try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
+  }
+
+  const handleNewAvatarSelected = (file: File | undefined | null) => {
+    if (!file) return;
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    const c = (CROP_SIZE - CROP_SIZE * 1.2) / 2;
+    setCropScale(1.2); setCropX(c); setCropY(c);
+    setShowAvatarModal(false);
+    setShowCropModal(true);
+    setCropSaved(false);
+  };
+
+  const handleCropMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault(); setIsPanning(true); setPanStart({ x: e.clientX, y: e.clientY });
+  };
+  const handleCropMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isPanning || !panStart) return;
+    e.preventDefault();
+    const dx = e.clientX - panStart.x;
+    const dy = e.clientY - panStart.y;
+    setCropX((p) => clampCrop(p + dx, cropY, cropScale).x);
+    setCropY((p) => clampCrop(cropX, p + dy, cropScale).y);
+    setPanStart({ x: e.clientX, y: e.clientY });
+  };
+  const handleCropMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault(); setIsPanning(false); setPanStart(null);
+  };
+
+  async function handleCropSave() {
+    const payload = { scale: cropScale, x: cropX, y: cropY };
+    try { window.localStorage.setItem(`afterwatch_avatarCrop_${username}`, JSON.stringify(payload)); } catch {}
+
+    if (!avatarFile) {
+      setAvatarScale(cropScale); setAvatarOffsetX(cropX); setAvatarOffsetY(cropY);
+      setCropSaved(true);
+      try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", avatarFile);
+    const res = await fetch("/api/profile/avatar", { method: "POST", body: formData });
+    const data = await res.json();
+    if (data.ok && data.avatarUrl) {
+      setAvatarPreview(data.avatarUrl);
+      setAvatarScale(cropScale); setAvatarOffsetX(cropX); setAvatarOffsetY(cropY);
+      setUser((p) => p ? { ...p, avatarUrl: data.avatarUrl } : p);
+      setCropSaved(true);
+      try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
+    }
+  }
+
+  // Favorites handlers
+  const addFavorite = useCallback(async (item: TmdbSearchResult) => {
+    const title = item.title || item.name || "";
+    const res = await fetch("/api/profile/favorites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ tmdbId: item.id, mediaType: item.media_type, title, posterPath: item.poster_path ?? null }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setFavorites((prev) => [...prev, data.favorite]);
+      setShowFavSearch(false); setFavQuery(""); setFavResults([]);
+    }
+  }, []);
+
+  const removeFavorite = useCallback(async (tmdbId: number, mediaType: string) => {
+    await fetch("/api/profile/favorites", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ tmdbId, mediaType }),
+    });
+    setFavorites((prev) => prev.filter((f) => !(f.tmdbId === tmdbId && f.mediaType === mediaType)));
+  }, []);
 
   return (
     <div
@@ -84,28 +300,34 @@ export default function UserProfilePage() {
         boxSizing: "border-box",
       }}
     >
+      <style>{`
+        .profile-avatar-wrap:hover .avatar-change-hint { opacity: 1; }
+        .avatar-change-hint { transition: opacity 140ms ease-out; }
+        .crop-zoom-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: rgba(31,41,55,0.9); outline: none; }
+        .crop-zoom-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #60a5fa; border: 2px solid #0b1220; cursor: pointer; }
+        .crop-grid::before, .crop-grid::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
+        .crop-grid::before { background-image: linear-gradient(to right, rgba(248,250,252,0.2) 1px, transparent 1px), linear-gradient(to bottom, rgba(248,250,252,0.2) 1px, transparent 1px); background-size: 33.33% 33.33%; }
+        .crop-grid::after { box-shadow: inset 0 0 0 1px rgba(249,250,251,0.8); }
+      `}</style>
+
       <div style={{ width: "100%", maxWidth: 640 }}>
 
         {/* Back button */}
-        <button
-          onClick={() => router.back()}
-          style={{
-            background: "none",
-            border: "none",
-            color: "rgba(255,255,255,0.4)",
-            fontSize: 13,
-            cursor: "pointer",
-            padding: "0 0 28px 0",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Back
-        </button>
+        {!isOwn && (
+          <button
+            onClick={() => router.back()}
+            style={{
+              background: "none", border: "none", color: "rgba(255,255,255,0.4)",
+              fontSize: 13, cursor: "pointer", padding: "0 0 28px 0",
+              display: "flex", alignItems: "center", gap: 6,
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back
+          </button>
+        )}
 
         {loading && <div style={{ opacity: 0.5, fontSize: 14 }}>Loading…</div>}
         {notFound && !loading && <div style={{ opacity: 0.5, fontSize: 14 }}>User not found.</div>}
@@ -115,10 +337,8 @@ export default function UserProfilePage() {
             {/* Header */}
             <div
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: isMobile ? 16 : 24,
-                paddingBottom: 28,
+                display: "flex", alignItems: "center",
+                gap: isMobile ? 16 : 24, paddingBottom: 28,
                 flexDirection: isMobile ? "column" : "row",
                 textAlign: isMobile ? "center" : "left",
                 borderBottom: "1px solid rgba(255,255,255,0.07)",
@@ -126,38 +346,47 @@ export default function UserProfilePage() {
               }}
             >
               {/* Avatar */}
-              <div style={{ flexShrink: 0 }}>
+              <div
+                className={isOwn ? "profile-avatar-wrap" : ""}
+                onClick={openAvatarAction}
+                style={{ position: "relative", flexShrink: 0, cursor: "pointer" }}
+              >
                 <div
-                  onClick={() => setAvatarOpen(true)}
                   style={{
-                    width: AVATAR_SIZE,
-                    height: AVATAR_SIZE,
-                    borderRadius: "50%",
-                    overflow: "hidden",
-                    border: "2px solid rgba(255,255,255,0.15)",
+                    width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: "50%",
+                    overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)",
                     background: "radial-gradient(circle at top, #111827, #020617)",
                     position: "relative",
-                    cursor: "pointer",
                   }}
                 >
                   <div
                     style={{
-                      position: "absolute",
-                      top: "50%",
-                      left: "50%",
-                      width: CROP_SIZE,
-                      height: CROP_SIZE,
-                      borderRadius: "50%",
-                      overflow: "hidden",
+                      position: "absolute", top: "50%", left: "50%",
+                      width: CROP_SIZE, height: CROP_SIZE,
+                      borderRadius: "50%", overflow: "hidden",
                       transform: `translate(-50%, -50%) scale(${AVATAR_SIZE / CROP_SIZE})`,
                       transformOrigin: "center center",
                       backgroundImage: `url(${avatarSrc})`,
                       backgroundRepeat: "no-repeat",
-                      backgroundSize: `${scale * 100}% auto`,
-                      backgroundPosition: `${offsetX}px ${offsetY}px`,
+                      backgroundSize: `${avatarScale * 100}% auto`,
+                      backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
                     }}
                   />
                 </div>
+                {isOwn && (
+                  <div
+                    className="avatar-change-hint"
+                    style={{
+                      position: "absolute", inset: 0, borderRadius: "50%",
+                      background: "rgba(0,0,0,0.5)", display: "flex",
+                      alignItems: "center", justifyContent: "center",
+                      opacity: 0, fontSize: 11, fontWeight: 600,
+                      letterSpacing: "0.05em", textTransform: "uppercase", color: "#fff",
+                    }}
+                  >
+                    Change
+                  </div>
+                )}
               </div>
 
               {/* Info */}
@@ -172,25 +401,18 @@ export default function UserProfilePage() {
             </div>
 
             {/* Stats */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 12,
-                marginBottom: 28,
-              }}
-            >
-              {stats.map((s) => (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 28 }}>
+              {[
+                { label: "Comments", value: user.commentCount },
+                { label: "Likes received", value: user.likeCount },
+              ].map((s) => (
                 <div
                   key={s.label}
                   style={{
-                    padding: "16px 20px",
-                    borderRadius: 14,
+                    padding: "16px 20px", borderRadius: 14,
                     background: "rgba(255,255,255,0.03)",
                     border: "1px solid rgba(255,255,255,0.07)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 6,
+                    display: "flex", flexDirection: "column", gap: 6,
                   }}
                 >
                   <span style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -202,55 +424,285 @@ export default function UserProfilePage() {
                 </div>
               ))}
             </div>
+
+            {/* Favorites */}
+            {(isOwn || favorites.length > 0) && (
+              <div>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>
+                  Favorite Titles
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: showFavSearch ? 12 : 0 }}>
+                  {favorites.map((fav) => (
+                    <div
+                      key={`${fav.tmdbId}-${fav.mediaType}`}
+                      style={{
+                        position: "relative",
+                        display: "flex", alignItems: "center", height: 36,
+                        borderRadius: 999, overflow: "hidden",
+                        border: "1px solid rgba(255,255,255,0.12)",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {fav.posterPath && (
+                        <div style={{
+                          position: "absolute", inset: -6,
+                          backgroundImage: `url(https://image.tmdb.org/t/p/w185${fav.posterPath})`,
+                          backgroundSize: "cover", backgroundPosition: "center top",
+                          filter: "blur(10px)",
+                          zIndex: 0,
+                        }} />
+                      )}
+                      <div style={{ position: "absolute", inset: 0, background: fav.posterPath ? "rgba(0,0,0,0.52)" : "rgba(255,255,255,0.05)", zIndex: 1 }} />
+                      <span style={{ position: "relative", zIndex: 2, padding: "0 10px 0 12px", fontSize: 13, fontWeight: 500, maxWidth: 180, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {fav.title}
+                      </span>
+                      {isOwn && (
+                        <button
+                          onClick={() => removeFavorite(fav.tmdbId, fav.mediaType)}
+                          style={{ position: "relative", zIndex: 2, background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", padding: "0 10px 0 0", fontSize: 15, lineHeight: 1, flexShrink: 0 }}
+                        >×</button>
+                      )}
+                    </div>
+                  ))}
+                  {isOwn && favorites.length < 8 && !showFavSearch && (
+                    <button
+                      onClick={() => { setShowFavSearch(true); setTimeout(() => favInputRef.current?.focus(), 50); }}
+                      style={{
+                        height: 36, padding: "0 14px", borderRadius: 999,
+                        border: "1px dashed rgba(255,255,255,0.18)",
+                        background: "transparent", color: "rgba(255,255,255,0.4)",
+                        fontSize: 13, fontWeight: 500, cursor: "pointer",
+                        display: "flex", alignItems: "center", gap: 6,
+                      }}
+                    >
+                      <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> Add
+                    </button>
+                  )}
+                </div>
+
+                {isOwn && showFavSearch && (
+                  <div ref={favSearchRef} style={{ position: "relative", maxWidth: 320 }}>
+                    <input
+                      ref={favInputRef}
+                      value={favQuery}
+                      onChange={(e) => setFavQuery(e.target.value)}
+                      placeholder="Search movie or series…"
+                      style={{
+                        width: "100%", boxSizing: "border-box",
+                        padding: "8px 12px", borderRadius: 10,
+                        border: "1px solid rgba(255,255,255,0.15)",
+                        background: "rgba(255,255,255,0.05)",
+                        color: "#E5E7EB", fontSize: 13, outline: "none",
+                      }}
+                    />
+                    {(favResults.length > 0 || favSearching) && (
+                      <div style={{
+                        position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
+                        background: "rgba(10,12,22,0.98)",
+                        border: "1px solid rgba(255,255,255,0.1)",
+                        borderRadius: 12, overflow: "hidden", zIndex: 20,
+                        boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
+                      }}>
+                        {favSearching && (
+                          <div style={{ padding: "10px 14px", fontSize: 13, color: "rgba(255,255,255,0.35)" }}>Searching…</div>
+                        )}
+                        {favResults.map((r) => {
+                          const alreadyAdded = favorites.some((f) => f.tmdbId === r.id && f.mediaType === r.media_type);
+                          return (
+                            <button
+                              key={`${r.id}-${r.media_type}`}
+                              disabled={alreadyAdded}
+                              onClick={() => addFavorite(r)}
+                              style={{
+                                display: "flex", alignItems: "center", gap: 10,
+                                width: "100%", padding: "8px 12px",
+                                background: "transparent", border: "none",
+                                color: alreadyAdded ? "rgba(255,255,255,0.3)" : "#E5E7EB",
+                                fontSize: 13, cursor: alreadyAdded ? "default" : "pointer",
+                                textAlign: "left",
+                              }}
+                            >
+                              {r.poster_path ? (
+                                <img src={`https://image.tmdb.org/t/p/w92${r.poster_path}`} alt="" style={{ width: 22, height: 30, objectFit: "cover", borderRadius: 3, flexShrink: 0 }} />
+                              ) : (
+                                <div style={{ width: 22, height: 30, background: "rgba(255,255,255,0.08)", borderRadius: 3, flexShrink: 0 }} />
+                              )}
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {r.title || r.name}
+                              </span>
+                              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", marginLeft: "auto", flexShrink: 0 }}>
+                                {r.media_type === "movie" ? "Movie" : "TV"}
+                              </span>
+                              {alreadyAdded && <span style={{ fontSize: 11, color: "rgba(255,255,255,0.3)", flexShrink: 0 }}>Added</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>
 
-      {/* Avatar lightbox */}
-      {avatarOpen && (
+      {/* File input (own profile) */}
+      <input
+        ref={fileInputRef} type="file" accept="image/*"
+        style={{ display: "none" }}
+        onChange={(e) => { handleNewAvatarSelected(e.target.files?.[0]); e.target.value = ""; }}
+      />
+
+      {/* Avatar lightbox (others' profiles) */}
+      {!isOwn && avatarOpen && (
         <div
           onClick={() => setAvatarOpen(false)}
           style={{
-            position: "fixed",
-            inset: 0,
+            position: "fixed", inset: 0,
             background: "rgba(0,0,0,0.02)",
-            backdropFilter: "blur(18px)",
-            WebkitBackdropFilter: "blur(18px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            cursor: "zoom-out",
+            backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            zIndex: 1000, cursor: "zoom-out",
           }}
         >
+          <div style={{
+            width: 280, height: 280, borderRadius: "50%", overflow: "hidden",
+            border: "3px solid rgba(255,255,255,0.18)", position: "relative",
+            background: "radial-gradient(circle at top, #111827, #020617)",
+          }}>
+            <div style={{
+              position: "absolute", top: "50%", left: "50%",
+              width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden",
+              transform: `translate(-50%, -50%) scale(${280 / CROP_SIZE})`,
+              transformOrigin: "center center",
+              backgroundImage: `url(${avatarSrc})`,
+              backgroundRepeat: "no-repeat",
+              backgroundSize: `${avatarScale * 100}% auto`,
+              backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
+            }} />
+          </div>
+        </div>
+      )}
+
+      {/* Photo options modal (own profile) */}
+      {isOwn && showPhotoOptions && (
+        <div
+          onClick={() => setShowPhotoOptions(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
+        >
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
-              width: 280,
-              height: 280,
-              borderRadius: "50%",
-              overflow: "hidden",
-              border: "3px solid rgba(255,255,255,0.18)",
-              position: "relative",
-              background: "radial-gradient(circle at top, #111827, #020617)",
+              width: "90%", maxWidth: 360,
+              background: "rgba(10,12,20,0.98)", borderRadius: 20, padding: "24px",
+              border: "1px solid rgba(255,255,255,0.08)",
+              boxShadow: "0 28px 80px rgba(0,0,0,0.9)",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 20,
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                width: CROP_SIZE,
-                height: CROP_SIZE,
-                borderRadius: "50%",
-                overflow: "hidden",
-                transform: `translate(-50%, -50%) scale(${280 / CROP_SIZE})`,
+            <div style={{ width: 240, height: 240, borderRadius: "50%", overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)", background: "radial-gradient(circle at top, #111827, #020617)", position: "relative" }}>
+              <div style={{
+                position: "absolute", top: "50%", left: "50%",
+                width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden",
+                transform: `translate(-50%, -50%) scale(${240 / CROP_SIZE})`,
                 transformOrigin: "center center",
                 backgroundImage: `url(${avatarSrc})`,
                 backgroundRepeat: "no-repeat",
-                backgroundSize: `${scale * 100}% auto`,
-                backgroundPosition: `${offsetX}px ${offsetY}px`,
-              }}
-            />
+                backgroundSize: `${avatarScale * 100}% auto`,
+                backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
+              }} />
+            </div>
+            <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+              {[
+                { label: "Adjust photo", icon: "M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z", onClick: () => { setShowPhotoOptions(false); setShowCropModal(true); }, color: "#E5E7EB" },
+                { label: "Upload new photo", icon: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12", onClick: () => { setShowPhotoOptions(false); fileInputRef.current?.click(); }, color: "#E5E7EB" },
+                { label: "Remove photo", icon: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", onClick: handleRemovePhoto, color: "#f87171" },
+              ].map((opt) => (
+                <button key={opt.label} onClick={opt.onClick} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: opt.color, fontSize: 14, fontWeight: 500, cursor: "pointer", textAlign: "left" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={opt.icon} /></svg>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setShowPhotoOptions(false)} style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {/* Avatar upload modal (own profile) */}
+      {isOwn && showAvatarModal && (
+        <div
+          onClick={() => { setShowAvatarModal(false); setDragActive(false); }}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "90%", maxWidth: 480, background: "rgba(10,12,20,0.98)", borderRadius: 20, padding: "24px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.9)", display: "flex", flexDirection: "column", gap: 16 }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 600 }}>Change profile photo</div>
+            <div
+              onDrop={(e) => { e.preventDefault(); setDragActive(false); handleNewAvatarSelected(e.dataTransfer.files?.[0]); }}
+              onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+              onDragLeave={(e) => { e.preventDefault(); setDragActive(false); }}
+              onClick={() => fileInputRef.current?.click()}
+              style={{ padding: "48px 16px", borderRadius: 12, border: dragActive ? "1px solid rgba(59,130,246,0.9)" : "1px dashed rgba(255,255,255,0.12)", background: dragActive ? "rgba(59,130,246,0.05)" : "rgba(255,255,255,0.02)", textAlign: "center", cursor: "pointer" }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 6 }}>Drag & drop or click to upload</div>
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>JPG, PNG or WEBP — min 400×400px recommended</div>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button onClick={() => { setShowAvatarModal(false); setDragActive(false); }} style={{ padding: "6px 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#E5E7EB", fontSize: 13, cursor: "pointer" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Crop modal (own profile) */}
+      {isOwn && showCropModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "100%", maxWidth: 580, background: "rgba(7,9,18,0.98)", borderRadius: 20, padding: "22px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.95)", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 600 }}>Adjust profile photo</div>
+            <button onClick={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "absolute", top: 12, right: 14, width: 28, height: 28, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.12)", background: "rgba(15,23,42,0.95)", color: "#E5E7EB", fontSize: 16, cursor: "pointer" }}>×</button>
+            <div style={{ display: "flex", gap: 20, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+              <div
+                onMouseDown={handleCropMouseDown}
+                onMouseMove={handleCropMouseMove}
+                onMouseUp={handleCropMouseUp}
+                onMouseLeave={handleCropMouseUp}
+                style={{ width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden", position: "relative", background: "#020617", cursor: "grab" }}
+              >
+                <div className="crop-grid" style={{ position: "absolute", inset: 0, zIndex: 2 }} />
+                <div style={{ position: "absolute", inset: 0, zIndex: 1, backgroundImage: `url(${avatarSrc})`, backgroundRepeat: "no-repeat", backgroundSize: `${cropScale * 100}% auto`, backgroundPosition: `${cropX}px ${cropY}px` }} />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 160, maxWidth: 220 }}>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" }}>Zoom</div>
+                <input
+                  className="crop-zoom-range"
+                  type="range" min={1} max={3} step={0.01} value={cropScale}
+                  onChange={(e) => {
+                    const ns = parseFloat(e.target.value);
+                    const C = CROP_SIZE / 2;
+                    const r = ns / cropScale;
+                    const newX = C - (C - cropX) * r;
+                    const newY = C - (C - cropY) * r;
+                    const clamped = clampCrop(newX, newY, ns);
+                    setCropX(clamped.x); setCropY(clamped.y); setCropScale(ns);
+                  }}
+                />
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>Drag to reposition, scroll to zoom.</div>
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <button
+                onClick={handleCropSave}
+                style={{ padding: "10px 36px", borderRadius: 999, border: "1px solid rgba(129,140,248,0.8)", background: "linear-gradient(135deg, rgba(79,70,229,0.9), rgba(59,130,246,0.9))", color: "#F9FAFB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+              >Save</button>
+              {cropSaved && <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>Saved!</div>}
+            </div>
           </div>
         </div>
       )}

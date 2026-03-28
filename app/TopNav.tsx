@@ -884,7 +884,7 @@ export default function TopNav() {
               >
                 {/* User info header */}
                 <div
-                  onClick={() => { router.push("/profile"); setShowProfileMenu(false); }}
+                  onClick={() => { router.push(`/user/${encodeURIComponent(loggedUserName)}`); setShowProfileMenu(false); }}
                   style={{
                   display: "flex",
                   alignItems: "center",
@@ -923,7 +923,7 @@ export default function TopNav() {
                 <div style={{ padding: "6px" }}>
                   <div
                     onClick={() => {
-                      router.push("/profile");
+                      router.push(`/user/${encodeURIComponent(loggedUserName)}`);
                       setShowProfileMenu(false);
                     }}
                     style={{

@@ -43,14 +43,23 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 
 | Route | Methods | Notes |
 |---|---|---|
-| `/api/comments` | GET, POST, DELETE | GET supports `?id=&type=&season=&episode=`; DELETE requires auth + ownership |
-| `/api/login` | POST | Returns JWT cookie |
+| `/api/comments` | GET, POST, PUT, DELETE | PUT: edit (auth + ownership); DELETE: auth + ownership |
+| `/api/login` | POST | Returns JWT cookie + avatarUrl |
 | `/api/logout` | POST | Clears cookie |
-| `/api/me` | GET | Returns current user from JWT |
-| `/api/signup` | POST | Creates user, returns JWT cookie |
+| `/api/me` | GET | Returns current user — likeCount from DB (not hardcoded) |
+| `/api/signup` | POST | Creates user; validates email format, username 3–30 chars, password min 6 |
 | `/api/my-list` | GET, POST | Watchlist CRUD |
 | `/api/profile/avatar` | POST, DELETE | POST: upload avatar; DELETE: remove avatar (clears DB + file) |
 | `/api/title/[type]/[id]` | GET | TMDB proxy |
+| `/api/user/[username]` | GET | Public profile: username, avatarUrl, createdAt, commentCount, likeCount |
+| `/api/user/[username]/favorites` | GET | Public favorite titles list |
+| `/api/profile/favorites` | GET, POST, DELETE | Own favorites — max 8; stores tmdbId, mediaType, title, posterPath |
+| `/api/reports` | POST | Save comment report (reason: Inappropriate / Spoiler); unique per user+comment |
+| `/api/hidden` | POST | Toggle comment hidden state for current user |
+| `/api/notifications` | GET, PATCH | GET: unread notifications; PATCH: mark all read |
+| `/api/likes` | POST | Toggle like on a comment |
+
+**Next.js 16 note:** Dynamic route params are Promises — always `await params` in route handlers.
 
 ### TMDB Integration
 TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_API_KEY`. Image base URL: `https://image.tmdb.org/t/p/`. The `/api/title/[type]/[id]` route is a server-side proxy for the detail page.
@@ -66,19 +75,33 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 ### Known Issues / TODOs
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
 
+### Commit Rules
+- **Never commit without user explicitly asking.** Always wait for "commit at" instruction.
+
 ### TopNav
 - Nav links: **My List** (left), **Discover** (right)
 - Slogan "JUST COMMENT, NOTHING MORE..." centered in nav (desktop only)
 - Search bar: 240px wide, SVG magnifier icon, dropdown same width as input, results sorted by popularity
 - Bell icon for notifications — polls `/api/notifications` every 15 seconds
 - Avatar crop rendered via `afterwatch_avatarCrop_{username}` localStorage key
-- Profile dropdown: pfp + username header is clickable (navigates to `/profile`)
+- Profile dropdown: pfp + username header is clickable (navigates to `/user/[username]`)
 
-### Profile Page
-- Horizontal layout: avatar left, username + stats + buttons right
-- Avatar click: if no photo → upload modal; if photo exists → options modal (Adjust / Upload new / Remove)
+### Profile Page (`/user/[username]`) — unified
+- `/profile` redirects to `/user/[username]` for the logged-in user
+- `isOwn = authUser.username === username` — same page, two modes
+- **Own profile**: avatar change/crop (same modal flow as before), favorites add/remove, no back button
+- **Others' profile**: read-only, avatar click → lightbox, back button shown
+- Avatar click own: if no photo → upload modal; if photo → options modal (Adjust / Upload new / Remove)
 - Crop boundary clamped — image cannot be dragged outside the circle
 - `DELETE /api/profile/avatar` removes avatar from DB and disk
+- TopNav "Profile" link → `/user/[username]`
+
+### Favorite Titles
+- DB model: `FavoriteTitle` (userId, tmdbId, mediaType, title, posterPath, createdAt); `@@unique([userId, tmdbId, mediaType])`
+- Max 8 per user; enforced server-side
+- Card design: pill shape, blurred poster as background, dark overlay, title text on top
+- Own profile: "+ Add" button → inline TMDB search (300ms debounce, 6 results), click to add; × to remove
+- Others' profile: read-only cards; section hidden if no favorites
 
 ### Discover Page
 - Search bar filters out posterless results, sorts by popularity
@@ -89,9 +112,10 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 
 ### Title Detail Page (`/title/[type]/[id]`)
 - TV shows: clicking a season auto-selects Episode 1
-- Comments: heart like button (DB-backed likes), trash icon delete button, word-wrap enforced
+- Comments: heart like button (DB-backed likes), word-wrap enforced
 - Comment/reply cards separated by subtle dividers (`rgba(255,255,255,0.06)`)
-- 3-dot menu: **Hide** (hides comment client-side), **Report** — positioned absolute top-right of comment content area
+- 3-dot menu: opens to the **left** of the button, top-aligned. Options: Edit, Delete (with inline confirm), Hide, Report (sub-menu: Inappropriate / Spoiler)
+- Comment card extracted to `CommentCard.tsx` with `React.memo` — pre-computed boolean props per card
 
 ### Responsive Design
 All pages are mobile-responsive with breakpoint at 900px (`isMobile` state via `window.innerWidth <= 900`):
@@ -124,4 +148,7 @@ Start-Service postgresql
 ```
 
 ### Applied Migrations
-All migrations up to `20260326185909_add_user_created_at` have been applied. The `add_user_createdAt` migration adds the `createdAt` field to the `User` table (required for "Member since" on the profile page).
+All migrations up to `20260328121417_add_favorite_titles` have been applied.
+- `add_user_createdAt` — createdAt on User
+- `add_report_model` — Report model (userId, commentId, reason; unique per user+comment)
+- `add_favorite_titles` — FavoriteTitle model (userId, tmdbId, mediaType, title, posterPath)
