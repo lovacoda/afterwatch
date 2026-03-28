@@ -34,6 +34,7 @@ export default function UserProfilePage() {
   const [notFound, setNotFound] = useState(false);
   const [crop, setCrop] = useState<{ scale: number; x: number; y: number } | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   useEffect(() => {
     function check() { setIsMobile(window.innerWidth <= 900); }
@@ -127,6 +128,7 @@ export default function UserProfilePage() {
               {/* Avatar */}
               <div style={{ flexShrink: 0 }}>
                 <div
+                  onClick={() => setAvatarOpen(true)}
                   style={{
                     width: AVATAR_SIZE,
                     height: AVATAR_SIZE,
@@ -135,6 +137,7 @@ export default function UserProfilePage() {
                     border: "2px solid rgba(255,255,255,0.15)",
                     background: "radial-gradient(circle at top, #111827, #020617)",
                     position: "relative",
+                    cursor: "pointer",
                   }}
                 >
                   <div
@@ -202,6 +205,55 @@ export default function UserProfilePage() {
           </>
         )}
       </div>
+
+      {/* Avatar lightbox */}
+      {avatarOpen && (
+        <div
+          onClick={() => setAvatarOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.85)",
+            backdropFilter: "blur(18px)",
+            WebkitBackdropFilter: "blur(18px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            cursor: "zoom-out",
+          }}
+        >
+          <div
+            style={{
+              width: 280,
+              height: 280,
+              borderRadius: "50%",
+              overflow: "hidden",
+              border: "3px solid rgba(255,255,255,0.18)",
+              position: "relative",
+              background: "radial-gradient(circle at top, #111827, #020617)",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                width: CROP_SIZE,
+                height: CROP_SIZE,
+                borderRadius: "50%",
+                overflow: "hidden",
+                transform: `translate(-50%, -50%) scale(${280 / CROP_SIZE})`,
+                transformOrigin: "center center",
+                backgroundImage: `url(${avatarSrc})`,
+                backgroundRepeat: "no-repeat",
+                backgroundSize: `${scale * 100}% auto`,
+                backgroundPosition: `${offsetX}px ${offsetY}px`,
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
