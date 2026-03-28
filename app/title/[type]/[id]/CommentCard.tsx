@@ -236,7 +236,7 @@ function CommentCardInner(props: CommentCardProps) {
                 <textarea
                   value={editText}
                   onChange={(e) => onEditTextChange(e.target.value)}
-                  style={{ marginTop: 4, width: "100%", minHeight: 48, resize: "vertical", borderRadius: 6, border: "1px solid rgba(255,255,255,0.25)", background: "#111827", color: "#F9FAFB", padding: "6px 8px", fontSize: 14, outline: "none" }}
+                  style={{ marginTop: 4, width: "100%", minHeight: 48, resize: "vertical", borderRadius: 6, border: "1px solid rgba(255,255,255,0.25)", background: "#111827", color: "#F9FAFB", padding: "6px 8px", fontSize: 16, outline: "none" }}
                 />
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
                   <button onClick={onEditCancel} style={{ border: "none", background: "transparent", fontSize: 13, padding: "4px 10px", borderRadius: 18, cursor: "pointer", color: "#E5E7EB", opacity: 0.8 }}>Cancel</button>
@@ -324,7 +324,7 @@ function CommentCardInner(props: CommentCardProps) {
                     onChange={(e) => onReplyTextChange(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && onReplySend()}
                     placeholder="Add a public reply…"
-                    style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "4px 0", fontSize: 14, color: "#F9FAFB", outline: "none" }}
+                    style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "4px 0", fontSize: 16, color: "#F9FAFB", outline: "none" }}
                   />
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                     <button onClick={onCancelReply} style={{ border: "none", background: "transparent", fontSize: 13, padding: "4px 10px", borderRadius: 18, cursor: "pointer", color: "#E5E7EB", opacity: 0.8 }}>Cancel</button>
@@ -378,7 +378,7 @@ function CommentCardInner(props: CommentCardProps) {
                             <textarea
                               value={replyEditText}
                               onChange={(e) => onEditTextChange(e.target.value)}
-                              style={{ marginTop: 4, width: "100%", minHeight: 40, resize: "vertical", borderRadius: 6, border: "1px solid rgba(255,255,255,0.25)", background: "#111827", color: "#F9FAFB", padding: "6px 8px", fontSize: 14, outline: "none" }}
+                              style={{ marginTop: 4, width: "100%", minHeight: 40, resize: "vertical", borderRadius: 6, border: "1px solid rgba(255,255,255,0.25)", background: "#111827", color: "#F9FAFB", padding: "6px 8px", fontSize: 16, outline: "none" }}
                             />
                             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
                               <button onClick={onEditCancel} style={{ border: "none", background: "transparent", fontSize: 13, padding: "4px 10px", borderRadius: 18, cursor: "pointer", color: "#E5E7EB", opacity: 0.8 }}>Cancel</button>
@@ -466,7 +466,7 @@ function CommentCardInner(props: CommentCardProps) {
                                 onChange={(e) => onReplyTextChange(e.target.value)}
                                 onKeyDown={(e) => e.key === "Enter" && onReplySend()}
                                 placeholder="Add a public reply…"
-                                style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "4px 0", fontSize: 14, color: "#F9FAFB", outline: "none" }}
+                                style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "4px 0", fontSize: 16, color: "#F9FAFB", outline: "none" }}
                               />
                               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                                 <button onClick={onCancelReply} style={{ border: "none", background: "transparent", fontSize: 13, padding: "4px 10px", borderRadius: 18, cursor: "pointer", color: "#E5E7EB", opacity: 0.8 }}>Cancel</button>

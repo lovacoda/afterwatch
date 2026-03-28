@@ -2,6 +2,11 @@
   to { transform: rotate(360deg); }
 }
 
+/* Prevent iOS Safari auto-zoom on input focus */
+input, textarea, select {
+  font-size: max(16px, 1em) !important;
+}
+
 /* Card layout for discover rows */
 .afterwatch-card {
   position: relative;

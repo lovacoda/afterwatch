@@ -17,3 +17,9 @@
 - [ ] Series sayfası
 - [ ] Anime sayfası
 - [ ] People sayfası
+
+## Global Chat Room
+Kullanıcıların yorum sisteminden bağımsız canlı sohbet edebildiği global bir chat odası.
+- Gerçek zamanlı (WebSocket veya Pusher/Ably gibi bir servis)
+- Mesaj geçmişi, spam koruması, moderasyon
+- Aktif kullanıcı tabanı oluştuktan sonra önceliklendir

@@ -825,6 +825,8 @@ const shouldShowGeneralPanel =
       style={{
         minHeight: "calc(100vh - 70px)",
         width: "100%",
+        maxWidth: "100vw",
+        overflowX: "hidden",
         background: "#07080A",
         color: "#E5E7EB",
         fontFamily: "Inter, sans-serif",
@@ -891,6 +893,8 @@ const shouldShowGeneralPanel =
         @media (max-width: 900px) {
           .title-width-container {
             width: 95% !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
           }
           .title-sidebar {
             width: 100% !important;
@@ -1353,7 +1357,7 @@ const shouldShowGeneralPanel =
                     borderBottom: "1px solid rgba(255,255,255,0.3)",
                     background: "transparent",
                     padding: "6px 0",
-                    fontSize: 14,
+                    fontSize: 16,
                     color: episodeSelectionRequired ? "#6b7280" : "#F9FAFB",
                     outline: "none",
                   }}
