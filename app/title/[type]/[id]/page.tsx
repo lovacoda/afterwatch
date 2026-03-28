@@ -1656,9 +1656,9 @@ const shouldShowGeneralPanel =
                                   onClick={(e) => e.stopPropagation()}
                                   style={{
                                     position: "absolute",
-                                    top: "100%",
-                                    right: 0,
-                                    marginTop: 4,
+                                    top: 0,
+                                    right: "100%",
+                                    marginRight: 6,
                                     background: "#111318",
                                     borderRadius: 10,
                                     border: "1px solid rgba(255,255,255,0.1)",
@@ -2142,9 +2142,9 @@ const shouldShowGeneralPanel =
                                               onClick={(e) => e.stopPropagation()}
                                               style={{
                                                 position: "absolute",
-                                                top: "100%",
-                                                right: 0,
-                                                marginTop: 4,
+                                                top: 0,
+                                                right: "100%",
+                                                marginRight: 6,
                                                 background: "#111318",
                                                 borderRadius: 10,
                                                 border: "1px solid rgba(255,255,255,0.1)",
