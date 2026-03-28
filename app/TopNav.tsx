@@ -15,7 +15,7 @@ type SearchItem = {
 export default function TopNav() {
   const router = useRouter();
   const [avatarCrop, setAvatarCrop] = useState<{ scale: number; x: number; y: number } | null>(null);
-  const { user, setUser } = useAuth();
+  const { user, setUser, loading } = useAuth();
 
   const userLoggedIn = !!user;
   const loggedUserName = user?.username || "";
@@ -581,7 +581,7 @@ export default function TopNav() {
           )}
         </div>
 
-        {!userLoggedIn && (
+        {!loading && !userLoggedIn && (
           <div style={authButtonsWrapperStyle}>
             <button
               onClick={() => {
@@ -883,14 +883,21 @@ export default function TopNav() {
                 }}
               >
                 {/* User info header */}
-                <div style={{
+                <div
+                  onClick={() => { router.push("/profile"); setShowProfileMenu(false); }}
+                  style={{
                   display: "flex",
                   alignItems: "center",
                   gap: 10,
                   padding: "12px 14px",
                   borderBottom: "1px solid rgba(255,255,255,0.07)",
                   background: "rgba(255,255,255,0.02)",
-                }}>
+                  cursor: "pointer",
+                  transition: "background 150ms",
+                }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.02)"; }}
+                >
                   <div
                     style={{
                       width: 38,
@@ -909,7 +916,6 @@ export default function TopNav() {
                     <div style={{ fontSize: 13, fontWeight: 600, color: "#f3f4f6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {loggedUserName}
                     </div>
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 1 }}>View profile</div>
                   </div>
                 </div>
 

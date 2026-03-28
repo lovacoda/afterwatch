@@ -61,7 +61,7 @@ export default function CategoryPage() {
 
   useEffect(() => {
     function handleResize() {
-      setIsMobile(window.innerWidth <= 768);
+      setIsMobile(window.innerWidth <= 900);
     }
     handleResize();
     window.addEventListener("resize", handleResize);

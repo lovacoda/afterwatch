@@ -25,6 +25,14 @@ export default function MyListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [removedMap, setRemovedMap] = useState<{ [key: string]: boolean }>({});
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,13 +148,13 @@ export default function MyListPage() {
   return (
     <main
       style={{
-        minHeight: "calc(100vh - 70px)",
+        minHeight: `calc(100vh - ${isMobile ? 56 : 70}px)`,
         width: "100%",
         background:
           "radial-gradient(circle at top, #141927 0, #05060a 55%, #020308 100%)",
         color: "#E5E7EB",
         fontFamily: "Inter, system-ui, sans-serif",
-        padding: "80px 56px 40px 72px",
+        padding: isMobile ? "32px 16px 40px" : "60px 48px 40px",
         boxSizing: "border-box",
       }}
     >
@@ -168,7 +176,7 @@ export default function MyListPage() {
         >
           <div
             style={{
-              fontSize: 30,
+              fontSize: isMobile ? 24 : 30,
               fontWeight: 700,
               letterSpacing: 0.2,
             }}
@@ -225,8 +233,8 @@ export default function MyListPage() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
-              gap: 24,
+              gridTemplateColumns: isMobile ? "repeat(auto-fill, minmax(140px, 1fr))" : "repeat(auto-fill, minmax(180px, 1fr))",
+              gap: isMobile ? 12 : 24,
             }}
           >
             {items.map((item) => {

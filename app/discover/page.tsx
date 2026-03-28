@@ -231,7 +231,7 @@ export default function DiscoverPage() {
   useEffect(() => {
     function handleResize() {
       if (typeof window === "undefined") return;
-      setIsMobile(window.innerWidth <= 768);
+      setIsMobile(window.innerWidth <= 900);
     }
     handleResize();
     window.addEventListener("resize", handleResize);

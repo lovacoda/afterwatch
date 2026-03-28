@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
@@ -11,190 +10,126 @@ type SearchResult = {
   title?: string;
   name?: string;
   vote_average?: number;
+  vote_count?: number;
 };
-
 
 export default function SearchPage() {
   const params = useSearchParams();
   const router = useRouter();
   const qParam = params.get("q") || "";
 
-  const [searchText, setSearchText] = useState(qParam);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [userLoggedIn, setUserLoggedIn] = useState(false);
-  const [loggedUserName, setLoggedUserName] = useState("");
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [profilePic] = useState("/default_pp.png");
+  const [loading, setLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    setSearchText(qParam);
-  }, [qParam]);
-
-  useEffect(() => {
-    async function load() {
-      if (!qParam || qParam.length < 2) {
-        setResults([]);
-        return;
-      }
-
-      const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&query=${qParam}`
-      );
-      const data = await res.json();
-
-const all = (data.results || []).filter(
-  (r: any) => r.media_type === "movie" || r.media_type === "tv"
-);
-
-const C =
-  all.length > 0
-    ? all.reduce(
-        (sum: number, r: any) => sum + (r.vote_average || 0),
-        0
-      ) / all.length
-    : 0;
-
-const m = 500;
-
-const filtered = all
-  .map((r: any) => {
-    const v = r.vote_count || 0;
-    const R = r.vote_average || 0;
-    const score =
-      (v / (v + m)) * R + (m / (v + m)) * C;
-    return { ...r, _score: score };
-  })
-  .sort((a: any, b: any) => b._score - a._score);
-
-setResults(filtered);
-
-    }
-    load();
-  }, [qParam]);
-
-  useEffect(() => {
-    async function fetchMe() {
-      try {
-        const res = await fetch("/api/me", {
-          method: "GET",
-          credentials: "include",
-        });
-        const data = await res.json();
-        if (data.ok && data.user) {
-          setUserLoggedIn(true);
-          setLoggedUserName(data.user.username);
-        } else {
-          setUserLoggedIn(false);
-          setLoggedUserName("");
-        }
-      } catch {
-        setUserLoggedIn(false);
-        setLoggedUserName("");
-      }
-    }
-    fetchMe();
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
-async function handleSearch(q: string) {
-  setSearchText(q);
-  if (q.length < 2) {
-    setSearchResults([]);
-    return;
-  }
 
-  const res = await fetch(
-    `https://api.themoviedb.org/3/search/multi?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&query=${q}`
-  );
-  const data = await res.json();
+  useEffect(() => {
+    if (!qParam || qParam.length < 2) {
+      setResults([]);
+      return;
+    }
 
-  const arr = (data.results || []).map((r: any) => ({
-    id: r.id,
-    title: r.title || r.name || "",
-    img: r.poster_path
-      ? "https://image.tmdb.org/t/p/w500" + r.poster_path
-      : null,
-    type: r.media_type,
-  }));
+    let cancelled = false;
+    setLoading(true);
 
-  setSearchResults(arr);
-}
+    async function load() {
+      try {
+        const res = await fetch(
+          `https://api.themoviedb.org/3/search/multi?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&query=${encodeURIComponent(qParam)}`
+        );
+        const data = await res.json();
 
-  async function handleLogout() {
-    await fetch("/api/logout", {
-      method: "POST",
-      credentials: "include",
-    });
+        if (cancelled) return;
 
-    setUserLoggedIn(false);
-    setLoggedUserName("");
-    setShowProfileMenu(false);
-  }
+        const all = (data.results || []).filter(
+          (r: any) => r.media_type === "movie" || r.media_type === "tv"
+        );
 
-  function goToSearch() {
-    const q = searchText.trim();
-    if (!q) return;
-    router.push(`/search?q=${encodeURIComponent(q)}`);
-  }
+        const C = all.length > 0
+          ? all.reduce((sum: number, r: any) => sum + (r.vote_average || 0), 0) / all.length
+          : 0;
+        const m = 500;
 
-  function handleCardClick(item: SearchResult) {
-    const type = item.media_type === "tv" ? "tv" : "movie";
-    router.push(`/title/${type}/${item.id}`);
-  }
+        const filtered = all
+          .map((r: any) => {
+            const v = r.vote_count || 0;
+            const R = r.vote_average || 0;
+            const score = (v / (v + m)) * R + (m / (v + m)) * C;
+            return { ...r, _score: score };
+          })
+          .sort((a: any, b: any) => b._score - a._score);
+
+        setResults(filtered);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => { cancelled = true; };
+  }, [qParam]);
 
   return (
     <div
       style={{
         background: "radial-gradient(circle at top, #141927 0, #05060a 55%, #020308 100%)",
-        minHeight: "100vh",
+        minHeight: `calc(100vh - ${isMobile ? 56 : 70}px)`,
         color: "#E5E7EB",
         fontFamily: "Inter, sans-serif",
+        padding: isMobile ? "28px 16px 40px" : "48px 40px 60px",
+        boxSizing: "border-box",
       }}
     >
-
-
-
-      <div style={{ padding: 40 }}>
-        <div style={{ fontSize: 20, marginBottom: 20 }}>
-          Search results for "{qParam}"
+      <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+        <div style={{ fontSize: isMobile ? 16 : 18, opacity: 0.5, marginBottom: isMobile ? 20 : 28 }}>
+          {loading ? "Searching…" : `Results for "${qParam}"`}
+          {!loading && results.length > 0 && (
+            <span style={{ marginLeft: 8, opacity: 0.6 }}>({results.length})</span>
+          )}
         </div>
+
+        {!loading && results.length === 0 && qParam && (
+          <div style={{ opacity: 0.5, fontSize: 14 }}>No results found.</div>
+        )}
 
         <div
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 20,
+            display: "grid",
+            gridTemplateColumns: isMobile
+              ? "repeat(auto-fill, minmax(130px, 1fr))"
+              : "repeat(auto-fill, minmax(160px, 1fr))",
+            gap: isMobile ? 10 : 16,
           }}
         >
           {results.map((r) => (
             <div
               key={`${r.media_type}-${r.id}`}
-              onClick={() => handleCardClick(r)}
-              style={{
-                width: 160,
-                height: 240,
-                background: "#111",
-                borderRadius: 10,
-                cursor: "pointer",
-                overflow: "hidden",
-              }}
+              onClick={() => router.push(`/title/${r.media_type}/${r.id}`)}
+              className="afterwatch-card"
+              style={{ width: "100%", aspectRatio: "2/3" }}
             >
               {r.poster_path ? (
                 <img
                   src={`https://image.tmdb.org/t/p/w500${r.poster_path}`}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
+                  alt={r.title || r.name || ""}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
                 <div
                   style={{
                     width: "100%",
                     height: "100%",
+                    background: "radial-gradient(circle at top, #111827, #020617)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    fontSize: 12,
                     opacity: 0.5,
                   }}
                 >

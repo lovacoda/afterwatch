@@ -64,15 +64,15 @@ TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_AP
 Tailwind CSS v4 with inline `style` objects used extensively in large components (TopNav, title page). No CSS modules. Dark theme only (`#030712` base background).
 
 ### Known Issues / TODOs
-- Likes are client-side only (no `likes` field in DB) — see TODO.md
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
 
 ### TopNav
-- Nav links: **My List** (left), **Discover** (right) — Movies/Series/Anime/People removed
+- Nav links: **My List** (left), **Discover** (right)
 - Slogan "JUST COMMENT, NOTHING MORE..." centered in nav (desktop only)
 - Search bar: 240px wide, SVG magnifier icon, dropdown same width as input, results sorted by popularity
-- Bell icon (SVG) for notifications — not functional yet
+- Bell icon for notifications — polls `/api/notifications` every 15 seconds
 - Avatar crop rendered via `afterwatch_avatarCrop_{username}` localStorage key
+- Profile dropdown: pfp + username header is clickable (navigates to `/profile`)
 
 ### Profile Page
 - Horizontal layout: avatar left, username + stats + buttons right
@@ -89,9 +89,15 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 
 ### Title Detail Page (`/title/[type]/[id]`)
 - TV shows: clicking a season auto-selects Episode 1
-- Comments: heart like button (SVG), trash icon delete button, word-wrap enforced
+- Comments: heart like button (DB-backed likes), trash icon delete button, word-wrap enforced
 - Comment/reply cards separated by subtle dividers (`rgba(255,255,255,0.06)`)
-- 3-dot menu positioned absolute top-right of comment content area
+- 3-dot menu: **Hide** (hides comment client-side), **Report** — positioned absolute top-right of comment content area
+
+### Responsive Design
+All pages are mobile-responsive with breakpoint at 900px (`isMobile` state via `window.innerWidth <= 900`):
+- Font sizes, paddings, grid columns scale down on mobile
+- Home page search button shows icon-only on mobile
+- TopNav height: 70px desktop / 56px mobile (used in `calc(100vh - Xpx)` for page min-heights)
 
 ## Local PostgreSQL Setup (Windows)
 
