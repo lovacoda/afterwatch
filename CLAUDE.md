@@ -74,10 +74,11 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 
 ### Home Page
 - Large search bar (TMDB multi-search, results sorted by popularity)
-- **Top Commenters** panel: desktop only, absolute positioned right side, glassmorphism card with subtle blue tint
+- **Top Commenters** panel: desktop only, absolute positioned right side, dark neutral card (`rgba(10,12,18,0.95)`)
   - Always 5 slots: real data + skeleton placeholders
   - `/api/top-commenters` — `prisma.comment.groupBy` by userId, top 5
   - Clicking a commenter navigates to `/user/[username]`
+  - Empty state: dark overlay + "No comments yet / Be the first to comment!" + "Start Commenting" button → `/discover`
 
 ### Mobile / iOS Safari
 - Breakpoint: 900px — `isMobile` state via `window.innerWidth <= 900`
@@ -85,6 +86,19 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - `globals.css`: `input, textarea, select { font-size: max(16px, 1em) !important }` — prevents iOS auto-zoom
 - All inputs/textareas have `fontSize: 16` inline as well
 - Title page layout fix: `.title-width-container` had `marginLeft: 12%` + `width: 95%` on mobile = 107% overflow causing iOS shrink-to-fit. Fixed via media query resetting `margin-left: auto; margin-right: auto`
+
+### Forgot Password Flow
+- TopNav login modal'da "Forgot password?" linki → modal içinde forgot view açılır (ayrı sayfa değil)
+- `POST /api/forgot-password` — email ile user bulur, `PasswordResetToken` oluşturur (1 saat geçerli), Gmail ile link gönderir
+- `POST /api/reset-password` — token doğrular, şifreyi günceller, token'ı siler
+- Reset sayfası: `app/reset-password/page.tsx` — token URL param'dan alınır
+- Email: `afterwatchco@gmail.com` (Gmail app password ile nodemailer)
+- Env vars: `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+- Token bulunamazsa kullanıcıya bilgi vermez (user enumeration önlemi)
+
+### TopNav Search
+- Arrow key navigation: `handleKeyDown` → `highlightIndex` state
+- `dropdownRef` ile highlighted item otomatik `scrollIntoView({ block: "nearest" })`
 
 ### Known Issues / TODOs
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
@@ -163,7 +177,8 @@ Start-Service postgresql
 ```
 
 ### Applied Migrations
-All migrations up to `20260328121417_add_favorite_titles` have been applied.
+All migrations up to `20260329173333_add_password_reset_token` have been applied.
 - `add_user_createdAt` — createdAt on User
 - `add_report_model` — Report model (userId, commentId, reason; unique per user+comment)
 - `add_favorite_titles` — FavoriteTitle model (userId, tmdbId, mediaType, title, posterPath)
+- `add_password_reset_token` — PasswordResetToken model (token, userId, expiresAt)
