@@ -22,6 +22,7 @@ model User {
   hiddenComments        HiddenComment[]
   reports               Report[]
   favoriteTitles        FavoriteTitle[]
+  passwordResetTokens   PasswordResetToken[]
 }
 
 model Notification {
@@ -118,4 +119,14 @@ model FavoriteTitle {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tmdbId, mediaType], name: "userId_tmdbId_mediaType")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

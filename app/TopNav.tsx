@@ -41,6 +41,10 @@ export default function TopNav() {
   const [signupError, setSignupError] = useState("");
   const [loginError, setLoginError] = useState("");
   const [signupSuccess, setSignupSuccess] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotStatus, setForgotStatus] = useState<"idle" | "loading" | "sent">("idle");
+  const [forgotError, setForgotError] = useState("");
 
   const [isMobile, setIsMobile] = useState(false);
 
@@ -278,6 +282,23 @@ export default function TopNav() {
       setSignupSuccess(true);
     } else {
       setSignupError(data.error || "Signup failed");
+    }
+  }
+
+  async function handleForgot() {
+    setForgotError("");
+    setForgotStatus("loading");
+    const res = await fetch("/api/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: forgotEmail }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setForgotStatus("sent");
+    } else {
+      setForgotError(data.error || "Something went wrong.");
+      setForgotStatus("idle");
     }
   }
 
@@ -1215,6 +1236,65 @@ export default function TopNav() {
 
             {!userLoggedIn ? (
               <>
+                {showForgot ? (
+                  <>
+                    <div style={{ fontSize: 20, fontWeight: 600 }}>Forgot Password</div>
+                    {forgotStatus === "sent" ? (
+                      <div style={{ color: "#4ade80", fontSize: 14, textAlign: "center", padding: "8px 0" }}>
+                        If that email exists, a reset link has been sent. Check your inbox.
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ fontSize: 13, opacity: 0.6 }}>Enter your email and we&apos;ll send you a reset link.</div>
+                        <input
+                          type="email"
+                          placeholder="Email"
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleForgot()}
+                          style={{
+                            height: 38,
+                            borderRadius: 8,
+                            padding: "0 10px",
+                            border: "1px solid rgba(255,255,255,0.2)",
+                            background: "#0c0d11",
+                            color: "#fff",
+                            fontSize: 16,
+                          }}
+                        />
+                        {forgotError && (
+                          <div style={{ color: "#ff6565", fontSize: 13, textAlign: "center" }}>{forgotError}</div>
+                        )}
+                        <button
+                          onClick={handleForgot}
+                          disabled={forgotStatus === "loading"}
+                          style={{
+                            height: 40,
+                            borderRadius: 8,
+                            border: "none",
+                            background: "#e63946",
+                            color: "#fff",
+                            fontSize: 15,
+                            fontWeight: 600,
+                            cursor: forgotStatus === "loading" ? "not-allowed" : "pointer",
+                            opacity: forgotStatus === "loading" ? 0.7 : 1,
+                          }}
+                        >
+                          {forgotStatus === "loading" ? "Sending..." : "Send Reset Link"}
+                        </button>
+                      </>
+                    )}
+                    <div
+                      onClick={() => { setShowForgot(false); setForgotEmail(""); setForgotStatus("idle"); setForgotError(""); }}
+                      style={{ marginTop: 4, fontSize: 13, opacity: 0.6, cursor: "pointer", textAlign: "center", transition: "opacity 150ms" }}
+                      onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+                      onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.6")}
+                    >
+                      Back to login
+                    </div>
+                  </>
+                ) : (
+                <>
                 <div style={{ fontSize: 20, fontWeight: 600 }}>Log in</div>
 
                 <input
@@ -1275,7 +1355,7 @@ export default function TopNav() {
                   </div>
                 )}
                 <div
-                  onClick={() => alert("Forgot password functionality coming soon")}
+                  onClick={() => { setShowForgot(true); setForgotEmail(""); setForgotStatus("idle"); setForgotError(""); }}
                   style={{
                     marginTop: 4,
                     fontSize: 13,
@@ -1309,6 +1389,8 @@ export default function TopNav() {
                 >
                   Don&apos;t have an account? Sign up
                 </div>
+                </>
+                )}
               </>
             ) : (
               <div

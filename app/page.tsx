@@ -215,12 +215,41 @@ export default function Home() {
 
       {/* Top Commenters — desktop */}
       {!isMobile && (
-        <div style={{ ...cardStyle, position: "absolute", right: 20, top: 24, width: 280 }}>
+        <div style={{ ...cardStyle, position: "absolute", right: 20, top: 24, width: 280, overflow: "hidden" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, paddingBottom: 4 }}>
             <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.7)" }}>TOP COMMENTERS</div>
             <div style={{ width: "100%", height: 1, background: "linear-gradient(90deg, transparent, rgba(96,165,250,0.35) 30%, rgba(96,165,250,0.35) 70%, transparent)" }} />
           </div>
           <TopCommentersList commenters={commenters} router={router} />
+          {commenters.length === 0 && (
+            <div style={{
+              position: "absolute", inset: 0,
+              backdropFilter: "blur(6px)",
+              background: "rgba(3,7,18,0.7)",
+              borderRadius: 20,
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12,
+              padding: "0 24px",
+            }}>
+              <div style={{ fontSize: 14, fontWeight: 700, textAlign: "center", color: "rgba(255,255,255,0.85)" }}>No comments yet</div>
+              <div style={{ fontSize: 12, textAlign: "center", color: "rgba(255,255,255,0.45)" }}>Be the first to comment!</div>
+              <button
+                onClick={() => router.push("/discover")}
+                style={{
+                  marginTop: 4,
+                  padding: "8px 20px",
+                  borderRadius: 10,
+                  border: "1px solid rgba(255,255,255,0.15)",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Start Commenting
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
