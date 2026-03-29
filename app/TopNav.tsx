@@ -24,6 +24,7 @@ export default function TopNav() {
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
   const [highlightIndex, setHighlightIndex] = useState<number>(-1);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -328,6 +329,12 @@ export default function TopNav() {
     }
   }
 
+  useEffect(() => {
+    if (highlightIndex < 0 || !dropdownRef.current) return;
+    const item = dropdownRef.current.children[highlightIndex] as HTMLElement | undefined;
+    item?.scrollIntoView({ block: "nearest" });
+  }, [highlightIndex]);
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
       if (searchResults.length === 0) return;
@@ -557,7 +564,7 @@ export default function TopNav() {
               />
 
               {searchResults.length > 0 && (
-                <div className="search-dropdown" style={searchDropdownStyle}>
+                <div className="search-dropdown" style={searchDropdownStyle} ref={dropdownRef}>
                   {searchResults.map((r, i) => (
                     <div
                       key={i}

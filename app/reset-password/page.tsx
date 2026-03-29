@@ -17,6 +17,11 @@ function ResetPasswordForm() {
     if (!token) setError("Invalid reset link.");
   }, [token]);
 
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, []);
+
   async function handleSubmit() {
     setError("");
     if (password.length < 6) return setError("Password must be at least 6 characters.");
@@ -42,12 +47,13 @@ function ResetPasswordForm() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "calc(100vh - 70px)",
         background: "#030712",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
+        overflow: "hidden",
       }}
     >
       <div
@@ -84,7 +90,7 @@ function ResetPasswordForm() {
                 borderRadius: 8,
                 padding: "0 12px",
                 border: "1px solid rgba(255,255,255,0.2)",
-                background: "#030712",
+                background: "#0c0d11",
                 color: "#fff",
                 fontSize: 16,
                 outline: "none",
@@ -101,7 +107,7 @@ function ResetPasswordForm() {
                 borderRadius: 8,
                 padding: "0 12px",
                 border: "1px solid rgba(255,255,255,0.2)",
-                background: "#030712",
+                background: "#0c0d11",
                 color: "#fff",
                 fontSize: 16,
                 outline: "none",
@@ -125,7 +131,7 @@ function ResetPasswordForm() {
                 opacity: loading ? 0.7 : 1,
               }}
             >
-              {loading ? "Saving..." : "Set New Password"}
+              {loading ? "Saving..." : "Change Password"}
             </button>
           </>
         )}

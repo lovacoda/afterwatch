@@ -73,8 +73,8 @@ function TopCommentersList({ commenters, router }: { commenters: Commenter[]; ro
 const cardStyle = {
   padding: "28px 24px",
   borderRadius: 20,
-  background: "linear-gradient(120deg, rgba(37,99,235,0.07), rgba(255,255,255,0.02))",
-  border: "1px solid rgba(148,163,184,0.3)",
+  background: "rgba(10,12,18,0.95)",
+  border: "1px solid rgba(255,255,255,0.08)",
   boxShadow: "0 22px 60px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(15,23,42,0.5)",
   backdropFilter: "blur(24px)" as const,
   display: "flex",
@@ -218,14 +218,13 @@ export default function Home() {
         <div style={{ ...cardStyle, position: "absolute", right: 20, top: 24, width: 280, overflow: "hidden" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, paddingBottom: 4 }}>
             <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.7)" }}>TOP COMMENTERS</div>
-            <div style={{ width: "100%", height: 1, background: "linear-gradient(90deg, transparent, rgba(96,165,250,0.35) 30%, rgba(96,165,250,0.35) 70%, transparent)" }} />
+            <div style={{ width: "100%", height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.25) 70%, transparent)" }} />
           </div>
           <TopCommentersList commenters={commenters} router={router} />
           {commenters.length === 0 && (
             <div style={{
               position: "absolute", inset: 0,
-              backdropFilter: "blur(6px)",
-              background: "rgba(3,7,18,0.7)",
+              background: "rgba(3,7,18,0.96)",
               borderRadius: 20,
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12,
               padding: "0 24px",
