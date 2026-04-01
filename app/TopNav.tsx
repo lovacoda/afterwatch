@@ -42,6 +42,9 @@ export default function TopNav() {
   const [signupError, setSignupError] = useState("");
   const [loginError, setLoginError] = useState("");
   const [signupSuccess, setSignupSuccess] = useState(false);
+  const [signupStep, setSignupStep] = useState<"form" | "verify">("form");
+  const [signupCode, setSignupCode] = useState("");
+  const [signupLoading, setSignupLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotStatus, setForgotStatus] = useState<"idle" | "loading" | "sent">("idle");
@@ -260,26 +263,40 @@ export default function TopNav() {
     window.location.reload();
   }
 
+  async function handleSendCode() {
+    setSignupError("");
+    if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(signupEmail.trim())) {
+      setSignupError("Invalid email address");
+      return;
+    }
+    setSignupLoading(true);
+    const res = await fetch("/api/signup/send-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: signupUsername, email: signupEmail, password: signupPassword }),
+    });
+    const data = await res.json();
+    setSignupLoading(false);
+    if (data.ok) {
+      setSignupStep("verify");
+    } else {
+      setSignupError(data.error || "Failed to send code");
+    }
+  }
+
   async function handleSignup() {
     setSignupError("");
+    setSignupLoading(true);
     const res = await fetch("/api/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({
-        username: signupUsername,
-        email: signupEmail,
-        password: signupPassword,
-      }),
+      body: JSON.stringify({ username: signupUsername, email: signupEmail, password: signupPassword, code: signupCode }),
     });
-
     const data = await res.json();
-
+    setSignupLoading(false);
     if (data.ok && data.user) {
-      setUser({
-        username: data.user.username,
-        avatarUrl: data.user.avatarUrl || undefined,
-      });
+      setUser({ username: data.user.username, avatarUrl: data.user.avatarUrl || undefined });
       setSignupSuccess(true);
     } else {
       setSignupError(data.error || "Signup failed");
@@ -1014,6 +1031,8 @@ export default function TopNav() {
             setSignupEmail("");
             setSignupPassword("");
             setSignupSuccess(false);
+            setSignupStep("form");
+            setSignupCode("");
           }}
           style={{
             position: "fixed",
@@ -1066,76 +1085,110 @@ export default function TopNav() {
 
             {!signupSuccess ? (
               <>
-                <div style={{ fontSize: 20, fontWeight: 600 }}>Create account</div>
+                <div style={{ fontSize: 20, fontWeight: 600 }}>
+                  {signupStep === "verify" ? "Verify your email" : "Create account"}
+                </div>
 
-                <input
-                  placeholder="Username"
-                  value={signupUsername}
-                  onChange={(e) => setSignupUsername(e.target.value)}
-                  style={{
-                    height: 38,
-                    borderRadius: 8,
-                    padding: "0 10px",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    background: "#0c0d11",
-                    color: "#fff",
-                  }}
-                />
+                {signupStep === "verify" ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20, padding: "8px 0" }}>
+                    <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(99,102,241,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#818cf8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/>
+                      </svg>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontSize: 17, fontWeight: 600, color: "#F9FAFB" }}>Check your email</span>
+                      <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center", lineHeight: 1.6 }}>
+                        We sent a code to<br />
+                        <span style={{ color: "rgba(255,255,255,0.75)", fontWeight: 500, wordBreak: "break-all" }}>{signupEmail}</span>
+                      </span>
+                    </div>
 
-                <input
-                  placeholder="Email"
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
-                  style={{
-                    height: 38,
-                    borderRadius: 8,
-                    padding: "0 10px",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    background: "#0c0d11",
-                    color: "#fff",
-                  }}
-                />
+                    {/* 6 OTP boxes — hidden input underneath */}
+                    <div style={{ position: "relative", display: "flex", gap: 8 }}>
+                      {[0,1,2,3,4,5].map((i) => (
+                        <div key={i} style={{
+                          width: 42, height: 50, borderRadius: 10,
+                          border: signupCode.length === i ? "1.5px solid #818cf8" : signupCode[i] ? "1.5px solid rgba(255,255,255,0.3)" : "1.5px solid rgba(255,255,255,0.1)",
+                          background: "#0c0d11",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontSize: 20, fontWeight: 700, color: "#F9FAFB",
+                          transition: "border-color 0.15s",
+                        }}>
+                          {signupCode[i] || ""}
+                        </div>
+                      ))}
+                      <input
+                        autoFocus
+                        type="text"
+                        inputMode="numeric"
+                        value={signupCode}
+                        onChange={(e) => setSignupCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        onKeyDown={(e) => { if (e.key === "Enter" && signupCode.length === 6) handleSignup(); }}
+                        style={{ position: "absolute", inset: 0, opacity: 0, cursor: "text", fontSize: 16 }}
+                      />
+                    </div>
 
-                <input
-                  type="password"
-                  placeholder="Password"
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSignup()}
-                  style={{
-                    height: 38,
-                    borderRadius: 8,
-                    padding: "0 10px",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    background: "#0c0d11",
-                    color: "#fff",
-                  }}
-                />
-
-                <button
-                  onClick={handleSignup}
-                  style={{
-                    height: 40,
-                    borderRadius: 8,
-                    border: "none",
-                    background: "#e63946",
-                    color: "#fff",
-                    fontSize: 15,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Sign up
-                </button>
+                    <button
+                      onClick={handleSignup}
+                      disabled={signupCode.length !== 6 || signupLoading}
+                      style={{
+                        width: "100%", height: 42, borderRadius: 8, border: "none",
+                        background: signupCode.length === 6 && !signupLoading ? "#e63946" : "rgba(55,65,81,0.6)",
+                        color: "#fff", fontSize: 14, fontWeight: 600,
+                        cursor: signupCode.length === 6 && !signupLoading ? "pointer" : "not-allowed",
+                        transition: "background 0.15s",
+                      }}
+                    >
+                      {signupLoading ? "Verifying…" : "Confirm"}
+                    </button>
+                    <div
+                      onClick={() => { setSignupStep("form"); setSignupCode(""); setSignupError(""); }}
+                      style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", cursor: "pointer", transition: "color 0.15s" }}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.8)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.4)")}
+                    >
+                      ← Change email
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      placeholder="Username"
+                      value={signupUsername}
+                      onChange={(e) => setSignupUsername(e.target.value)}
+                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
+                    />
+                    <input
+                      placeholder="Email"
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
+                    />
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={signupPassword}
+                      onChange={(e) => setSignupPassword(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
+                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
+                    />
+                    <button
+                      onClick={handleSendCode}
+                      disabled={signupLoading}
+                      style={{
+                        height: 40, borderRadius: 8, border: "none",
+                        background: signupLoading ? "rgba(55,65,81,0.8)" : "#e63946",
+                        color: "#fff", fontSize: 15, fontWeight: 600,
+                        cursor: signupLoading ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {signupLoading ? "Sending…" : "Send Verification Code"}
+                    </button>
+                  </>
+                )}
                 {signupError && (
-                  <div
-                    style={{
-                      color: "#ff6565",
-                      fontSize: 13,
-                      textAlign: "center",
-                      paddingTop: 4,
-                    }}
-                  >
+                  <div style={{ color: "#ff6565", fontSize: 13, textAlign: "center", paddingTop: 4 }}>
                     {signupError}
                   </div>
                 )}

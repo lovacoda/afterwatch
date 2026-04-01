@@ -121,6 +121,14 @@ model FavoriteTitle {
   @@unique([userId, tmdbId, mediaType], name: "userId_tmdbId_mediaType")
 }
 
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
 model PasswordResetToken {
   id        Int      @id @default(autoincrement())
   token     String   @unique

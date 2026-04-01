@@ -47,7 +47,8 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 | `/api/login` | POST | Returns JWT cookie + avatarUrl |
 | `/api/logout` | POST | Clears cookie |
 | `/api/me` | GET | Returns current user — likeCount from DB (not hardcoded) |
-| `/api/signup` | POST | Creates user; validates email format, username 3–30 chars, password min 6 |
+| `/api/signup` | POST | Verifies 6-digit code + creates user |
+| `/api/signup/send-code` | POST | Validates fields + MX record check + sends 6-digit verification code (15 min expiry) |
 | `/api/my-list` | GET, POST | Watchlist CRUD |
 | `/api/profile/avatar` | POST, DELETE | POST: upload avatar; DELETE: remove avatar (clears DB + file) |
 | `/api/title/[type]/[id]` | GET | TMDB proxy |
@@ -193,8 +194,9 @@ Start-Service postgresql
 ```
 
 ### Applied Migrations
-All migrations up to `20260329173333_add_password_reset_token` have been applied.
+All migrations up to `20260401152341_add_email_verification` have been applied.
 - `add_user_createdAt` — createdAt on User
 - `add_report_model` — Report model (userId, commentId, reason; unique per user+comment)
 - `add_favorite_titles` — FavoriteTitle model (userId, tmdbId, mediaType, title, posterPath)
 - `add_password_reset_token` — PasswordResetToken model (token, userId, expiresAt)
+- `add_email_verification` — EmailVerification model (email, code, expiresAt); used for signup flow
