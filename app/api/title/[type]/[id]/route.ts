@@ -3,12 +3,17 @@ import { NextResponse } from "next/server";
 
 export async function GET(
   req: Request,
-  { params }: { params: { type: string; id: string } }
+  { params }: { params: Promise<{ type: string; id: string }> }
 ) {
-  const { type, id } = params;
+  const { type, id } = await params;
 
-  if (!id || !type) {
-    return NextResponse.json({ ok: false, error: "Invalid params" });
+  const ALLOWED_TYPES = ["movie", "tv"];
+  if (!type || !ALLOWED_TYPES.includes(type)) {
+    return NextResponse.json({ ok: false, error: "Invalid type" }, { status: 400 });
+  }
+
+  if (!id || !/^\d+$/.test(id)) {
+    return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
   }
 
   const res = await fetch(

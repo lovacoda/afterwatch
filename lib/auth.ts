@@ -9,12 +9,12 @@ if (!AUTH_SECRET) {
 }
 
 export function signAuthToken(payload: { id: number; username: string; email: string }) {
-  return jwt.sign(payload, AUTH_SECRET, { expiresIn: "7d" });
+  return jwt.sign(payload, AUTH_SECRET, { expiresIn: "7d", algorithm: "HS256" });
 }
 
 export function verifyAuthToken(token: string) {
   try {
-    return jwt.verify(token, AUTH_SECRET) as {
+    return jwt.verify(token, AUTH_SECRET, { algorithms: ["HS256"] }) as {
       id: number;
       username: string;
       email: string;

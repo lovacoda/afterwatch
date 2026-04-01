@@ -32,7 +32,6 @@ export type CommentCardProps = {
   isHidden: boolean;
   isMenuOpen: boolean;
   isEditingThis: boolean;
-  isConfirmingDelete: boolean;
   isReplyOpen: boolean;
 
   // Only passed with real value when relevant to THIS card
@@ -49,7 +48,6 @@ export type CommentCardProps = {
   replyMenuOpenId: number | null;
   replyEditingId: number | null;
   replyEditText: string;
-  confirmDelete: number | null;
 
   // Handlers (wrapped with useCallback in parent — stable references)
   onMenuOpen: (id: number, menuType: "root" | "reply") => void;
@@ -131,11 +129,10 @@ function CommentCardInner(props: CommentCardProps) {
     comment: c,
     me,
     avatarCropMap,
-    isLiked, isHidden, isMenuOpen, isEditingThis, isConfirmingDelete, isReplyOpen,
+    isLiked, isHidden, isMenuOpen, isEditingThis, isReplyOpen,
     editText, replyText, replyAnchorId, replyInputRef,
     likedMap, hiddenComments, reportedComments,
     reportSubMenuId, replyMenuOpenId, replyEditingId, replyEditText,
-    confirmDelete,
     onMenuOpen, onMenuClose, onDelete, onSetConfirmDelete,
     onToggleLike, onHide, onUnhide, onReport, onSetReportSubMenu,
     onStartReply, onCancelReply, onReplyTextChange, onReplySend,
@@ -182,21 +179,6 @@ function CommentCardInner(props: CommentCardProps) {
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
     </svg>
   );
-
-  function ConfirmDeleteButtons({ id }: { id: number }) {
-    return (
-      <div style={{ padding: "6px 10px", display: "flex", gap: 6 }}>
-        <button
-          onClick={() => { onSetConfirmDelete(null); onMenuClose(); onDelete(id); }}
-          style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "none", background: "#ef4444", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-        >Delete</button>
-        <button
-          onClick={() => onSetConfirmDelete(null)}
-          style={{ flex: 1, padding: "4px 0", borderRadius: 6, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.6)", fontSize: 12, cursor: "pointer" }}
-        >Cancel</button>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -261,6 +243,7 @@ function CommentCardInner(props: CommentCardProps) {
               {(isOwnComment || !!me) && (
                 <div style={{ position: "absolute", top: -8, right: 0 }}>
                   <button
+                    onMouseDown={(e) => e.stopPropagation()}
                     onClick={() => { onSetReportSubMenu(null); onMenuOpen(c.id, "root"); }}
                     style={{ border: "none", background: "transparent", padding: "6px 8px", margin: 0, cursor: "pointer", color: "#E5E7EB", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}
                   >
@@ -269,7 +252,8 @@ function CommentCardInner(props: CommentCardProps) {
 
                   {isMenuOpen && (
                     <div
-                      onClick={(e) => e.stopPropagation()}
+                      data-menu-popup="true"
+                      onMouseDown={(e) => e.stopPropagation()}
                       style={{ position: "absolute", top: 0, right: "100%", marginRight: 6, background: "#111318", borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 8px 24px rgba(0,0,0,0.7)", padding: "5px", zIndex: 10, minWidth: 130 }}
                     >
                       {isOwnComment ? (
@@ -278,13 +262,9 @@ function CommentCardInner(props: CommentCardProps) {
                             <EditSvg /> Edit
                           </button>
                           <div style={menuDividerStyle} />
-                          {isConfirmingDelete ? (
-                            <ConfirmDeleteButtons id={c.id} />
-                          ) : (
-                            <button onClick={() => onSetConfirmDelete(c.id)} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background = "rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
-                              <TrashSvg /> Delete
-                            </button>
-                          )}
+                          <button onClick={() => { onMenuClose(); onSetConfirmDelete(c.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background = "rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                            <TrashSvg /> Delete
+                          </button>
                         </>
                       ) : reportedComments.has(c.id) ? (
                         <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>
@@ -355,7 +335,6 @@ function CommentCardInner(props: CommentCardProps) {
             const isHiddenReply = hiddenComments.has(r.id);
             const isEditingReply = replyEditingId === r.id;
             const isReplyMenuOpen = replyMenuOpenId === r.id;
-            const isReplyConfirmingDelete = confirmDelete === r.id;
             const avatarUrlForReply = r.user?.avatarUrl || (me && r.user?.username === me.username ? me.avatarUrl : undefined);
 
             return (
@@ -403,7 +382,8 @@ function CommentCardInner(props: CommentCardProps) {
                           {(isOwnReply || !!me) && (
                             <div style={{ position: "absolute", top: 0, right: 0 }}>
                               <button
-                                onClick={() => onMenuOpen(r.id, "reply")}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={() => { onSetReportSubMenu(null); onMenuOpen(r.id, "reply"); }}
                                 style={{ border: "none", background: "transparent", padding: "6px 8px", margin: 0, cursor: "pointer", color: "#E5E7EB", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}
                               >
                                 <span style={{ fontSize: 20, lineHeight: 1 }}>⋮</span>
@@ -411,7 +391,8 @@ function CommentCardInner(props: CommentCardProps) {
 
                               {isReplyMenuOpen && (
                                 <div
-                                  onClick={(e) => e.stopPropagation()}
+                                  data-menu-popup="true"
+                                  onMouseDown={(e) => e.stopPropagation()}
                                   style={{ position: "absolute", top: 0, right: "100%", marginRight: 6, background: "#111318", borderRadius: 10, border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 8px 24px rgba(0,0,0,0.7)", padding: "5px", zIndex: 10, minWidth: 130 }}
                                 >
                                   {isOwnReply ? (
@@ -420,13 +401,9 @@ function CommentCardInner(props: CommentCardProps) {
                                         <EditSvg /> Edit
                                       </button>
                                       <div style={menuDividerStyle} />
-                                      {isReplyConfirmingDelete ? (
-                                        <ConfirmDeleteButtons id={r.id} />
-                                      ) : (
-                                        <button onClick={() => onSetConfirmDelete(r.id)} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background = "rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
-                                          <TrashSvg /> Delete
-                                        </button>
-                                      )}
+                                      <button onClick={() => { onMenuClose(); onSetConfirmDelete(r.id); }} style={{ ...menuBtnStyle, color: "#f87171" }} onMouseEnter={(e) => e.currentTarget.style.background = "rgba(248,113,113,0.08)"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                                        <TrashSvg /> Delete
+                                      </button>
                                     </>
                                   ) : reportedComments.has(r.id) ? (
                                     <div style={{ padding: "8px 12px", fontSize: 12, color: "rgba(255,255,255,0.4)", textAlign: "center" }}>Reported</div>

@@ -29,19 +29,55 @@ export async function POST(req: NextRequest) {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
+  // Dosya boyutu sınırı: 5MB
+  const MAX_SIZE = 5 * 1024 * 1024;
+  if (buffer.length > MAX_SIZE) {
+    return NextResponse.json({ ok: false, error: "File too large (max 5MB)" }, { status: 400 });
+  }
+
+  // İzin verilen uzantılar (SVG yasak — XSS riski)
+  const ALLOWED_EXTENSIONS: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/gif": "gif",
+    "image/webp": "webp",
+  };
+
+  const mimeType = file.type.toLowerCase();
+  const ext = ALLOWED_EXTENSIONS[mimeType];
+  if (!ext) {
+    return NextResponse.json({ ok: false, error: "Unsupported file type" }, { status: 400 });
+  }
+
+  // Magic bytes doğrulaması
+  const MAGIC: Record<string, number[][]> = {
+    jpg: [[0xFF, 0xD8, 0xFF]],
+    png: [[0x89, 0x50, 0x4E, 0x47]],
+    gif: [[0x47, 0x49, 0x46, 0x38]],
+    webp: [[0x52, 0x49, 0x46, 0x46]], // RIFF header
+  };
+  const magicPatterns = MAGIC[ext] ?? [];
+  const matchesMagic = magicPatterns.some((pattern) =>
+    pattern.every((byte, i) => buffer[i] === byte)
+  );
+  if (!matchesMagic) {
+    return NextResponse.json({ ok: false, error: "File content does not match declared type" }, { status: 400 });
+  }
+
   const uploadDir = path.join(process.cwd(), "public", "avatars");
   await fs.mkdir(uploadDir, { recursive: true });
 
-  const fileExtFromType =
-    file.type && file.type.includes("/")
-      ? file.type.split("/")[1]
-      : "jpg";
-
-  const safeExt = fileExtFromType.split(/[+;,\s]/)[0] || "jpg";
-
   const timestamp = Date.now();
-  const fileName = `user_${user.id}_${timestamp}.${safeExt}`;
-  const filePath = path.join(uploadDir, fileName);
+  const fileName = `user_${user.id}_${timestamp}.${ext}`;
+
+  // Path traversal koruması
+  const resolvedPath = path.resolve(uploadDir, fileName);
+  if (!resolvedPath.startsWith(path.resolve(uploadDir))) {
+    return NextResponse.json({ ok: false, error: "Invalid file path" }, { status: 400 });
+  }
+
+  const filePath = resolvedPath;
   const publicPath = `/avatars/${fileName}`;
 
   const previousAvatar = user.avatarUrl as string | null;

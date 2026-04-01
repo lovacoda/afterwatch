@@ -423,12 +423,15 @@ const mapped: TitleData = {
 
   useEffect(() => {
     if (!menuFor) return;
-    function handleClick() { setMenuFor(null); setReportSubMenu(null); setConfirmDelete(null); }
+    function handleMouseDown(e: MouseEvent) {
+      if (e.target instanceof Element && e.target.closest('[data-menu-popup]')) return;
+      setMenuFor(null); setReportSubMenu(null); setConfirmDelete(null);
+    }
     function handleEsc(e: KeyboardEvent) { if (e.key === "Escape") { setMenuFor(null); setReportSubMenu(null); setConfirmDelete(null); } }
-    document.addEventListener("click", handleClick);
+    document.addEventListener("mousedown", handleMouseDown);
     document.addEventListener("keydown", handleEsc);
     return () => {
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("keydown", handleEsc);
     };
   }, [menuFor]);
@@ -1444,7 +1447,6 @@ const shouldShowGeneralPanel =
                     isHidden={hiddenComments.has(c.id)}
                     isMenuOpen={!!(menuFor?.type === 'root' && menuFor?.id === c.id)}
                     isEditingThis={isEditingThis}
-                    isConfirmingDelete={confirmDelete === c.id}
                     isReplyOpen={isReplyOpen}
                     editText={isEditingThis ? editText : ''}
                     replyText={isReplyOpen ? replyText : ''}
@@ -1457,7 +1459,6 @@ const shouldShowGeneralPanel =
                     replyMenuOpenId={menuFor?.type === 'reply' ? menuFor.id : null}
                     replyEditingId={editing?.type === 'reply' ? editing.id : null}
                     replyEditText={isEditingReply ? editText : ''}
-                    confirmDelete={confirmDelete}
                     onMenuOpen={handleMenuOpen}
                     onMenuClose={handleMenuClose}
                     onDelete={deleteComment}
@@ -1638,6 +1639,77 @@ const shouldShowGeneralPanel =
           )}
         </div>
       </div>
+
+      {confirmDelete !== null && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.55)",
+            backdropFilter: "blur(6px)",
+            WebkitBackdropFilter: "blur(6px)",
+          }}
+          onMouseDown={() => setConfirmDelete(null)}
+        >
+          <div
+            style={{
+              background: "#111318",
+              borderRadius: 16,
+              border: "1px solid rgba(255,255,255,0.1)",
+              padding: "28px 28px 22px",
+              width: 320,
+              boxShadow: "0 32px 64px rgba(0,0,0,0.85)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 20,
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: 16, fontWeight: 650, color: "#F9FAFB" }}>Delete comment?</span>
+              <span style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", lineHeight: 1.5 }}>
+                This comment will be permanently deleted. This action cannot be undone.
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button
+                onClick={() => { const id = confirmDelete; setConfirmDelete(null); deleteComment(id); }}
+                style={{
+                  padding: "8px 20px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#ef4444",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Delete
+              </button>
+              <button
+                onClick={() => setConfirmDelete(null)}
+                style={{
+                  padding: "8px 20px",
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  background: "transparent",
+                  color: "rgba(255,255,255,0.65)",
+                  fontSize: 13,
+                  cursor: "pointer",
+                  fontWeight: 500,
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
