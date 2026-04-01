@@ -1007,7 +1007,7 @@ export default function TopNav() {
 
       {showSignup && (
         <div
-          onClick={() => {
+          onMouseDown={() => {
             setShowSignup(false);
             setSignupError("");
             setSignupUsername("");
@@ -1041,7 +1041,7 @@ export default function TopNav() {
               gap: 14,
               border: "1px solid rgba(255,255,255,0.12)",
             }}
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             <div
               onClick={() => {
@@ -1188,7 +1188,7 @@ export default function TopNav() {
 
       {showLogin && (
         <div
-          onClick={() => {
+          onMouseDown={() => {
             setShowLogin(false);
             setLoginError("");
             setLoginEmail("");
@@ -1220,7 +1220,7 @@ export default function TopNav() {
               gap: 14,
               border: "1px solid rgba(255,255,255,0.12)",
             }}
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
           >
             <div
               onClick={() => {
@@ -1247,8 +1247,16 @@ export default function TopNav() {
                   <>
                     <div style={{ fontSize: 20, fontWeight: 600 }}>Forgot Password</div>
                     {forgotStatus === "sent" ? (
-                      <div style={{ color: "#4ade80", fontSize: 14, textAlign: "center", padding: "8px 0" }}>
-                        If that email exists, a reset link has been sent. Check your inbox.
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "12px 0" }}>
+                        <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(74,222,128,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: "#F9FAFB" }}>Check your inbox</div>
+                        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", textAlign: "center", lineHeight: 1.6 }}>
+                          If that email exists, a reset link has been sent.
+                        </div>
                       </div>
                     ) : (
                       <>
@@ -1407,30 +1415,26 @@ export default function TopNav() {
                   alignItems: "center",
                   justifyContent: "center",
                   minHeight: 260,
-                  gap: 14,
+                  gap: 16,
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 22,
-                    color: "lightgreen",
-                    fontWeight: 700,
-                  }}
-                >
-                  Welcome, {loggedUserName}!
+                <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(74,222,128,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
                 </div>
-
-                <div style={{ marginTop: 18, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-                  <div style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "50%",
-                    border: "3px solid rgba(255,255,255,0.15)",
-                    borderTopColor: "#22c55e",
-                    animation: "spin 0.8s linear infinite",
-                  }} />
-                  <span style={{ fontSize: 12, color: "#9ca3af" }}>Redirecting...</span>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                  <span style={{ fontSize: 18, fontWeight: 600, color: "#F9FAFB" }}>Welcome back, {loggedUserName}!</span>
+                  <span style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>You're being redirected…</span>
                 </div>
+                <div style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: "50%",
+                  border: "2.5px solid rgba(255,255,255,0.1)",
+                  borderTopColor: "#4ade80",
+                  animation: "spin 0.8s linear infinite",
+                }} />
               </div>
             )}
           </div>

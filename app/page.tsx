@@ -224,7 +224,7 @@ export default function Home() {
           {commenters.length === 0 && (
             <div style={{
               position: "absolute", inset: 0,
-              background: "rgba(3,7,18,0.96)",
+              background: "rgba(3,7,18,0.72)",
               borderRadius: 20,
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12,
               padding: "0 24px",

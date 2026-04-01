@@ -1325,6 +1325,37 @@ const shouldShowGeneralPanel =
               </div>
             </div>
 
+            {!me ? (
+              <div style={{ position: "relative", marginBottom: 10 }}>
+                <div style={{ display: "flex", gap: 12, filter: "blur(1.2px)", pointerEvents: "none", userSelect: "none" }}>
+                  {renderAvatar(undefined, undefined, COMMENT_AVATAR_SIZE)}
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <input
+                      placeholder="Add a public comment…"
+                      readOnly
+                      style={{ border: "none", borderBottom: "1px solid rgba(255,255,255,0.3)", background: "transparent", padding: "6px 0", fontSize: 16, color: "#F9FAFB", outline: "none" }}
+                    />
+                  </div>
+                </div>
+                <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", paddingBottom: 28 }}>
+                  <button
+                    onClick={() => window.dispatchEvent(new Event("afterwatch_open_login"))}
+                    style={{
+                      border: "none",
+                      background: "#6b7280",
+                      color: "#fff",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      padding: "8px 22px",
+                      borderRadius: 20,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Login
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div
               style={{
                 display: "flex",
@@ -1415,6 +1446,7 @@ const shouldShowGeneralPanel =
                 )}
               </div>
             </div>
+            )}
 
             <div
               style={{

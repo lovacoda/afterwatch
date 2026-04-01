@@ -78,7 +78,7 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
   - Always 5 slots: real data + skeleton placeholders
   - `/api/top-commenters` — `prisma.comment.groupBy` by userId, top 5
   - Clicking a commenter navigates to `/user/[username]`
-  - Empty state: dark overlay + "No comments yet / Be the first to comment!" + "Start Commenting" button → `/discover`
+  - Empty state: semi-transparent overlay (`rgba(3,7,18,0.72)`) + "No comments yet / Be the first to comment!" + "Start Commenting" button → `/discover`
 
 ### Mobile / iOS Safari
 - Breakpoint: 900px — `isMobile` state via `window.innerWidth <= 900`
@@ -95,6 +95,13 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - Email: `afterwatchco@gmail.com` (Gmail app password ile nodemailer)
 - Env vars: `GMAIL_USER`, `GMAIL_APP_PASSWORD`
 - Token bulunamazsa kullanıcıya bilgi vermez (user enumeration önlemi)
+- Success state: yeşil checkmark ikonu + "Check your inbox" başlığı + açıklama metni
+
+### TopNav Modal States (login/signup)
+- Login success: yeşil checkmark + "Welcome back, {username}!" + spinner → otomatik kapanır
+- Signup success: aynı tasarım
+- Forgot password sent: yeşil checkmark + "Check your inbox" + açıklama
+- **Debug için:** React DevTools Components sekmesinde TopNav state'ini direkt değiştir (`showLogin: true`, `forgotStatus: "sent"` vb.)
 
 ### TopNav Search
 - Arrow key navigation: `handleKeyDown` → `highlightIndex` state
@@ -143,8 +150,17 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - TV shows: clicking a season auto-selects Episode 1
 - Comments: heart like button (DB-backed likes), word-wrap enforced
 - Comment/reply cards separated by subtle dividers (`rgba(255,255,255,0.06)`)
-- 3-dot menu: opens to the **left** of the button, top-aligned. Options: Edit, Delete (with inline confirm), Hide, Report (sub-menu: Inappropriate / Spoiler)
+- 3-dot menu: opens to the **left** of the button, top-aligned. Options: Edit, Delete, Hide, Report (sub-menu: Inappropriate / Spoiler)
+- Delete confirmation: centered modal with `backdrop-filter: blur(6px)` + dark overlay — not inline in popup
 - Comment card extracted to `CommentCard.tsx` with `React.memo` — pre-computed boolean props per card
+- **Not logged in state**: comment input area shows with `filter: blur(1.2px)` + centered "Login" button on top; clicking dispatches `afterwatch_open_login`
+
+### Popup / Modal Close Behavior
+All modal backdrops use `onMouseDown` (not `onClick`) to close — prevents accidental close when user clicks inside and drags outside (mousedown inside + mouseup outside would fire `onClick` on backdrop).
+- Login modal backdrop: `onMouseDown`
+- Signup modal backdrop: `onMouseDown`
+- Delete confirm modal backdrop: `onMouseDown`
+- Inner modal content always has `onMouseDown={(e) => e.stopPropagation()}`
 
 ### Responsive Design
 All pages are mobile-responsive with breakpoint at 900px (`isMobile` state via `window.innerWidth <= 900`):
