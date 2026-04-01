@@ -45,6 +45,10 @@ export default function TopNav() {
   const [signupStep, setSignupStep] = useState<"form" | "verify">("form");
   const [signupCode, setSignupCode] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
+  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
+  const [usernameMessage, setUsernameMessage] = useState("");
+  const usernameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotStatus, setForgotStatus] = useState<"idle" | "loading" | "sent">("idle");
@@ -263,8 +267,31 @@ export default function TopNav() {
     window.location.reload();
   }
 
+  function checkUsernameDebounced(value: string) {
+    if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current);
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) { setUsernameStatus("idle"); setUsernameMessage(""); return; }
+    setUsernameStatus("checking");
+    usernameTimerRef.current = setTimeout(async () => {
+      const res = await fetch(`/api/check-username?username=${encodeURIComponent(trimmed)}`);
+      const data = await res.json();
+      if (data.ok) {
+        setUsernameStatus(data.status);
+        setUsernameMessage(data.message || "");
+      }
+    }, 400);
+  }
+
   async function handleSendCode() {
     setSignupError("");
+    if (usernameStatus === "taken" || usernameStatus === "invalid") {
+      setSignupError(usernameMessage || "Invalid username");
+      return;
+    }
+    if (signupPassword !== signupConfirmPassword) {
+      setSignupError("Passwords do not match");
+      return;
+    }
     if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(signupEmail.trim())) {
       setSignupError("Invalid email address");
       return;
@@ -1030,9 +1057,12 @@ export default function TopNav() {
             setSignupUsername("");
             setSignupEmail("");
             setSignupPassword("");
+            setSignupConfirmPassword("");
             setSignupSuccess(false);
             setSignupStep("form");
             setSignupCode("");
+            setUsernameStatus("idle");
+            setUsernameMessage("");
           }}
           style={{
             position: "fixed",
@@ -1153,26 +1183,121 @@ export default function TopNav() {
                   </div>
                 ) : (
                   <>
-                    <input
-                      placeholder="Username"
-                      value={signupUsername}
-                      onChange={(e) => setSignupUsername(e.target.value)}
-                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
-                    />
+                    {/* Username field */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      <div style={{ position: "relative" }}>
+                        <input
+                          placeholder="Username"
+                          value={signupUsername}
+                          onChange={(e) => {
+                            setSignupUsername(e.target.value);
+                            checkUsernameDebounced(e.target.value);
+                          }}
+                          style={{
+                            width: "100%", height: 38, borderRadius: 8, padding: "0 36px 0 10px",
+                            border: usernameStatus === "available" ? "1px solid #22c55e" : usernameStatus === "taken" || usernameStatus === "invalid" ? "1px solid #ef4444" : "1px solid rgba(255,255,255,0.2)",
+                            background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
+                          }}
+                        />
+                        {usernameStatus === "checking" && (
+                          <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: "rgba(255,255,255,0.4)" }}>…</span>
+                        )}
+                        {usernameStatus === "available" && (
+                          <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: "#22c55e", fontSize: 16, fontWeight: 700 }}>✓</span>
+                        )}
+                        {(usernameStatus === "taken" || usernameStatus === "invalid") && (
+                          <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: "#ef4444", fontSize: 16, fontWeight: 700 }}>✗</span>
+                        )}
+                      </div>
+                      {usernameMessage && usernameStatus !== "idle" && usernameStatus !== "checking" && (
+                        <span style={{ fontSize: 12, color: usernameStatus === "available" ? "#22c55e" : "#ef4444", paddingLeft: 2 }}>
+                          {usernameMessage}
+                        </span>
+                      )}
+                    </div>
+                    {/* Email field */}
                     <input
                       placeholder="Email"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
                     />
-                    <input
-                      type="password"
-                      placeholder="Password"
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
-                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
-                    />
+                    {/* Password field + strength */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <input
+                        type="password"
+                        placeholder="Password"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        style={{
+                          height: 38, borderRadius: 8, padding: "0 10px",
+                          border: signupPassword.length > 0 && signupPassword.length < 6 ? "1px solid #ef4444" : signupPassword.length >= 6 ? "1px solid rgba(255,255,255,0.2)" : "1px solid rgba(255,255,255,0.2)",
+                          background: "#0c0d11", color: "#fff", fontSize: 16,
+                        }}
+                      />
+                      {signupPassword.length > 0 && (() => {
+                        const p = signupPassword;
+                        const meetsMin = p.length >= 6;
+                        const hasLower = /[a-z]/.test(p);
+                        const hasUpper = /[A-Z]/.test(p);
+                        const hasDigit = /[0-9]/.test(p);
+                        const hasSpecial = /[^a-zA-Z0-9]/.test(p);
+                        const variety = [hasLower, hasUpper, hasDigit, hasSpecial].filter(Boolean).length;
+                        let strength: 1 | 2 | 3 = 1;
+                        if (meetsMin && p.length >= 12 && variety >= 3) strength = 3;
+                        else if (meetsMin && p.length >= 8 && variety >= 2) strength = 2;
+                        const labels = ["", "Weak", "Medium", "Strong"];
+                        const colors = ["", "#f97316", "#eab308", "#22c55e"];
+                        const color = colors[strength];
+                        return (
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingLeft: 2, paddingRight: 2 }}>
+                            <span style={{ fontSize: 12, color: meetsMin ? "#22c55e" : "#ef4444" }}>
+                              {meetsMin ? "✓" : "✗"} At least 6 characters
+                            </span>
+                            {meetsMin && (
+                              <div style={{ display: "flex", gap: 3, alignItems: "center" }}>
+                                <div style={{ display: "flex", gap: 3 }}>
+                                  {[1, 2, 3].map((i) => (
+                                    <div key={i} style={{
+                                      width: 28, height: 3, borderRadius: 2,
+                                      background: i <= strength ? color : "rgba(255,255,255,0.1)",
+                                      transition: "background 0.2s",
+                                    }} />
+                                  ))}
+                                </div>
+                                <span style={{ fontSize: 12, color, width: 44, display: "inline-block", paddingLeft: 6 }}>{labels[strength]}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    {/* Confirm password field */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      <div style={{ position: "relative" }}>
+                        <input
+                          type="password"
+                          placeholder="Confirm password"
+                          value={signupConfirmPassword}
+                          onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
+                          style={{
+                            width: "100%", height: 38, borderRadius: 8, padding: "0 10px",
+                            border: signupConfirmPassword.length > 0 ? (signupConfirmPassword === signupPassword ? "1px solid #22c55e" : "1px solid #ef4444") : "1px solid rgba(255,255,255,0.2)",
+                            background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
+                          }}
+                        />
+                        {signupConfirmPassword.length > 0 && signupConfirmPassword !== signupPassword && (
+                          <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: "#ef4444", fontSize: 16, fontWeight: 700 }}>✗</span>
+                        )}
+                      </div>
+                      {signupConfirmPassword.length > 0 && signupConfirmPassword === signupPassword && (
+                        <span style={{ fontSize: 12, color: "#22c55e", paddingLeft: 2 }}>✓ Passwords match</span>
+                      )}
+                      {signupConfirmPassword.length > 0 && signupConfirmPassword !== signupPassword && (
+                        <span style={{ fontSize: 12, color: "#ef4444", paddingLeft: 2 }}>Passwords do not match</span>
+                      )}
+                    </div>
                     <button
                       onClick={handleSendCode}
                       disabled={signupLoading}
@@ -1183,7 +1308,7 @@ export default function TopNav() {
                         cursor: signupLoading ? "not-allowed" : "pointer",
                       }}
                     >
-                      {signupLoading ? "Sending…" : "Send Verification Code"}
+                      {signupLoading ? "Sending…" : "Sign Up"}
                     </button>
                   </>
                 )}

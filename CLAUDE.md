@@ -104,6 +104,14 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - Forgot password sent: yeşil checkmark + "Check your inbox" + açıklama
 - **Debug için:** React DevTools Components sekmesinde TopNav state'ini direkt değiştir (`showLogin: true`, `forgotStatus: "sent"` vb.)
 
+### Signup Form UX
+- 2 aşamalı: form → verify (6 haneli OTP)
+- Username field: 400ms debounce → `GET /api/check-username` → ✓ (yeşil) / ✗ (kırmızı) + mesaj. Validation: 3-30 karakter, sadece `[a-zA-Z0-9_]`
+- Password field: `< 6` → "✗ At least 6 characters" (kırmızı); `≥ 6` → "✓ At least 6 characters" + sağda 3 segmentli güç barı (Weak/Medium/Strong)
+  - Weak: variety < 2 veya uzunluk < 8; Medium: 8+ karakter ve 2+ tip; Strong: 12+ karakter ve 3+ tip
+- Confirm password field: eşleşince "✓ Passwords match" (yeşil), eşleşmeyince "Passwords do not match" (kırmızı)
+- `handleSendCode` client-side guard: usernameStatus taken/invalid ise veya şifreler uyuşmuyorsa block eder
+
 ### TopNav Search
 - Arrow key navigation: `handleKeyDown` → `highlightIndex` state
 - `dropdownRef` ile highlighted item otomatik `scrollIntoView({ block: "nearest" })`
