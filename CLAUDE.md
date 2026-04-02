@@ -57,12 +57,23 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 | `/api/profile/favorites` | GET, POST, DELETE | Own favorites — max 8; stores tmdbId, mediaType, title, posterPath |
 | `/api/reports` | POST | Save comment report (reason: Inappropriate / Spoiler); unique per user+comment |
 | `/api/hidden` | POST | Toggle comment hidden state for current user |
-| `/api/notifications` | GET, PATCH | GET: unread notifications; PATCH: mark all read |
+| `/api/notifications` | GET, PATCH | GET: unread notifications + auto-delete >30 days old; PATCH: mark all read |
 | `/api/likes` | POST | Toggle like on a comment |
 | `/api/top-commenters` | GET | Top 5 commenters by comment count |
 | `/api/leaderboard` | GET | All commenters paginated — page 1: 100, page 2+: 500 each; skip/take calculated accordingly |
 
 **Next.js 16 note:** Dynamic route params are Promises — always `await params` in route handlers.
+
+### Middleware (`middleware.ts`)
+- Token varlık kontrolü tüm korumalı API route'larında merkezi olarak yapılır
+- `PROTECTED_PREFIXES`: `/api/comments`, `/api/likes`, `/api/hidden`, `/api/reports`, `/api/my-list`, `/api/profile`, `/api/notifications`
+- Cookie yoksa 401 döner; tam DB validasyonu yine de her route içinde `getUserFromRequest` ile yapılır
+
+### JWT & Auth Güvenlik Notları
+- `tokenVersion` field'ı User modelinde — şifre sıfırlanınca +1 artır, eski tüm token'lar geçersiz olur
+- `signAuthToken` çağrısında `tokenVersion` payload'a dahil edilmeli
+- `getUserFromRequest` DB'deki tokenVersion ile payload'daki tokenVersion'ı karşılaştırır
+- `bcrypt` paketi kaldırıldı, sadece `bcryptjs` kullanılıyor
 
 ### TMDB Integration
 TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_API_KEY`. Image base URL: `https://image.tmdb.org/t/p/`. The `/api/title/[type]/[id]` route is a server-side proxy for the detail page.
