@@ -59,6 +59,8 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 | `/api/hidden` | POST | Toggle comment hidden state for current user |
 | `/api/notifications` | GET, PATCH | GET: unread notifications; PATCH: mark all read |
 | `/api/likes` | POST | Toggle like on a comment |
+| `/api/top-commenters` | GET | Top 5 commenters by comment count |
+| `/api/leaderboard` | GET | All commenters paginated — page 1: 100, page 2+: 500 each; skip/take calculated accordingly |
 
 **Next.js 16 note:** Dynamic route params are Promises — always `await params` in route handlers.
 
@@ -69,6 +71,7 @@ TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_AP
 - Avatar image stored in DB (`avatarUrl` on User)
 - Crop/zoom metadata stored in `localStorage` as `afterwatch_avatarCrop_{username}` → `{ scale, x, y }`
 - When crop changes, `afterwatch_avatarCrop_changed` custom event is dispatched so TopNav updates in real time
+- **Avatar rendering (everywhere):** outer div (target size, borderRadius 50%, overflow hidden) + inner absolute div (260x260) scaled via `transform: translate(-50%,-50%) scale(size/260)`. `backgroundSize: "${crop.scale*100}% auto"` + `backgroundPosition: "${crop.x}px ${crop.y}px"`. If no crop → `backgroundSize: cover`, `backgroundPosition: center`. This pattern is used in TopNav, title page renderAvatar, leaderboard, top commenters (app/page.tsx).
 
 ### Styling
 Tailwind CSS v4 with inline `style` objects used extensively in large components (TopNav, title page). No CSS modules. Dark theme only (`#030712` base background).
@@ -79,7 +82,28 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
   - Always 5 slots: real data + skeleton placeholders
   - `/api/top-commenters` — `prisma.comment.groupBy` by userId, top 5
   - Clicking a commenter navigates to `/user/[username]`
+  - "TOP COMMENTERS ›" başlığına tıklayınca `/leaderboard`'a gidiyor
   - Empty state: semi-transparent overlay (`rgba(3,7,18,0.72)`) + "No comments yet / Be the first to comment!" + "Start Commenting" button → `/discover`
+
+### Leaderboard (`/leaderboard`)
+- Yorum atan tüm kullanıcılar yorum sayısına göre sıralı
+- Sayfa 1: ilk 100 kişi; sayfa 2+: 500'er kişi
+- İlk 3 slot her zaman gösteriliyor (yorum yoksa silüet/empty)
+- Rank 1-3: 🥇🥈🥉 + renkli border; diğerleri: numara
+- Her satır `/user/[username]`'e tıklanabilir
+- Avatar crop localStorage'dan okunuyor (diğer sayfalarla tutarlı)
+- "Spam activity will result in a permanent ban." uyarısı başlık altında
+
+### Rate Limiting (`lib/rateLimit.ts`)
+- `rate-limiter-flexible` paketi, `RateLimiterMemory` (single process; multi-instance için RateLimiterRedis'e geç)
+- login: 10/15dk IP | send-code: 5/saat IP | forgot-password: 3/saat IP
+- comments: 5/dk user | likes: 30/dk user | reports: 10/saat user
+- 429 dönünce `showRateLimitToast()` ile sağ üstte kırmızı toast gösteriliyor (`app/RateLimitToast.tsx`)
+
+### Comment Section
+- İlk 25 root yorum gösteriliyor; "Load more (N remaining)" butonu her basışta 25 daha ekliyor
+- Sort veya sezon/bölüm değişince visibleCount 25'e sıfırlanıyor
+- Yorum input alanı ayrı `CommentInput.tsx` component'inde (memo) — typing sırasında tüm sayfa re-render olmaz
 
 ### Mobile / iOS Safari
 - Breakpoint: 900px — `isMobile` state via `window.innerWidth <= 900`
