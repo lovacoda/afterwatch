@@ -37,6 +37,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Username must be 3–30 characters" }, { status: 400 });
   }
 
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    return NextResponse.json({ ok: false, error: "Username can only contain letters, numbers, and underscores" }, { status: 400 });
+  }
+
   if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(email)) {
     return NextResponse.json({ ok: false, error: "Invalid email address" }, { status: 400 });
   }

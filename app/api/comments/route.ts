@@ -1,15 +1,9 @@
 // app/api/comments/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyAuthToken } from "@/lib/auth";
+import { verifyAuthToken, getUserFromRequest } from "@/lib/auth";
 
-function getUserFromRequest(req: NextRequest) {
-  const token = req.cookies.get("afterwatch_token")?.value;
-  if (!token) return null;
-  const payload = verifyAuthToken(token);
-  if (!payload) return null;
-  return payload;
-}
+const MAX_COMMENT_LENGTH = 5000;
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -78,7 +72,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const me = getUserFromRequest(req);
+  const me = await getUserFromRequest(req);
   if (!me) {
     return NextResponse.json(
       { ok: false, error: "Not authenticated" },
@@ -86,7 +80,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+  }
   const {
     type,
     id,
@@ -108,6 +107,13 @@ export async function POST(req: NextRequest) {
   if (!type || !id || !text) {
     return NextResponse.json(
       { ok: false, error: "Missing fields" },
+      { status: 400 }
+    );
+  }
+
+  if (text.trim().length > MAX_COMMENT_LENGTH) {
+    return NextResponse.json(
+      { ok: false, error: `Comment too long (max ${MAX_COMMENT_LENGTH} characters)` },
       { status: 400 }
     );
   }
@@ -174,16 +180,28 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const me = getUserFromRequest(req);
+  const me = await getUserFromRequest(req);
   if (!me) {
     return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
   }
 
-  const body = await req.json();
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+  }
   const { id, text } = body as { id: number; text: string };
 
   if (!id || !text?.trim()) {
     return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });
+  }
+
+  if (text.trim().length > MAX_COMMENT_LENGTH) {
+    return NextResponse.json(
+      { ok: false, error: `Comment too long (max ${MAX_COMMENT_LENGTH} characters)` },
+      { status: 400 }
+    );
   }
 
   const comment = await prisma.comment.findUnique({ where: { id } });
@@ -204,7 +222,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const me = getUserFromRequest(req);
+  const me = await getUserFromRequest(req);
   if (!me) {
     return NextResponse.json(
       { ok: false, error: "Not authenticated" },

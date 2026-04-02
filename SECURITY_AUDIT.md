@@ -12,11 +12,24 @@
 | #2 Avatar dosya tipi + boyut + magic bytes dogrulama | ✅ Tamamlandi | `8a03649` |
 | #4 TMDB proxy type/id dogrulama (SSRF) | ✅ Tamamlandi | `8a03649` |
 | #6 JWT algorithm HS256 acikca belirtildi | ✅ Tamamlandi | `8a03649` |
+| #5/#17 Security headers + next.config (poweredBy, images) | ✅ Tamamlandi | pending commit |
+| #7 getUserFromRequest DB tutarliligi (likes, hidden, reports, comments) | ✅ Tamamlandi | pending commit |
+| #8 Yorum uzunluk siniri (POST + PUT, max 5000) | ✅ Tamamlandi | pending commit |
+| #10 Username karakter validasyonu (`[a-zA-Z0-9_]`) | ✅ Tamamlandi | pending commit |
+| #12 Timing attack onlemi (forgot-password) | ✅ Tamamlandi | pending commit |
+| #13 Reset token race condition (Prisma transaction) | ✅ Tamamlandi | pending commit |
+| #18 req.json() try-catch (comments, likes, hidden, reports, reset-password) | ✅ Tamamlandi | pending commit |
 
 **Detaylar:**
-- `app/api/profile/avatar/route.ts`: MIME allowlist, 5MB limit, magic bytes kontrolu, path traversal koru masi eklendi. SVG yasaklandi.
-- `app/api/title/[type]/[id]/route.ts`: `type` icin `["movie","tv"]` whitelist, `id` icin `^\d+$` regex dogrulamasi. Next.js 16 params await fix de yapildi.
+- `app/api/profile/avatar/route.ts`: MIME allowlist, 5MB limit, magic bytes kontrolu, path traversal korumasi eklendi. SVG yasaklandi.
+- `app/api/title/[type]/[id]/route.ts`: `type` icin `["movie","tv"]` whitelist, `id` icin `^\d+$` regex dogrulamasi.
 - `lib/auth.ts`: `jwt.sign` icin `algorithm: "HS256"`, `jwt.verify` icin `algorithms: ["HS256"]` eklendi.
+- `next.config.ts`: `poweredByHeader: false`, image domain kısıtlaması, security headers (CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy).
+- `app/api/comments/route.ts`: Local JWT-only getUserFromRequest → lib/auth DB-backed versiyona gecildi. POST + PUT'a max 5000 karakter siniri eklendi. req.json() try-catch eklendi.
+- `app/api/likes/route.ts`, `app/api/hidden/route.ts`, `app/api/reports/route.ts`: verifyAuthToken → getUserFromRequest (DB lookup). req.json() try-catch eklendi.
+- `app/api/signup/send-code/route.ts`: Username'e `^[a-zA-Z0-9_]+$` karakter validasyonu eklendi.
+- `app/api/forgot-password/route.ts`: Kullanici bulunamazsa 400-800ms yapay gecikme (timing attack onlemi).
+- `app/api/reset-password/route.ts`: Token kontrol + sifre guncelle + token sil islemi atomik `prisma.$transaction` icine alindi (race condition fix). req.json() try-catch eklendi.
 
 ---
 

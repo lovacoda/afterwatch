@@ -21,8 +21,9 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Always return ok to avoid user enumeration
+  // Always return ok to avoid user enumeration; add artificial delay to prevent timing attacks
   if (!user) {
+    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
     return NextResponse.json({ ok: true });
   }
 
