@@ -20,7 +20,10 @@
 | #13 Reset token race condition (Prisma transaction) | ✅ Tamamlandi | pending commit |
 | #18 req.json() try-catch (comments, likes, hidden, reports, reset-password) | ✅ Tamamlandi | `1364805` |
 | #3 Rate limiting (login, signup/send-code, forgot-password, comments, likes, reports) | ✅ Tamamlandi | `0a32c48` |
-| #9 JWT invalidasyon (tokenVersion — sifre degisince eski token'lar gecersiz) | ✅ Tamamlandi | pending commit |
+| #9 JWT invalidasyon (tokenVersion — sifre degisince eski token'lar gecersiz) | ✅ Tamamlandi | `bf71feb` |
+| #14 Merkezi middleware (token varlik kontrolu, PROTECTED_PREFIXES) | ✅ Tamamlandi | pending commit |
+| #15 bcrypt duplikasyonu temizlendi (npm uninstall bcrypt) | ✅ Tamamlandi | pending commit |
+| #16 Notification otomatik temizleme (30 gun, GET cagrısında) | ✅ Tamamlandi | pending commit |
 
 **Detaylar:**
 - `app/api/profile/avatar/route.ts`: MIME allowlist, 5MB limit, magic bytes kontrolu, path traversal korumasi eklendi. SVG yasaklandi.
