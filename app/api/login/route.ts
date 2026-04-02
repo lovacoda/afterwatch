@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid credentials" }, { status: 401 });
   }
 
-  const token = signAuthToken({ id: user.id, username: user.username, email: user.email, tokenVersion: user.tokenVersion });
+  const token = signAuthToken({ id: user.id, tokenVersion: user.tokenVersion });
 
   const res = NextResponse.json({
     ok: true,
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set("afterwatch_token", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });

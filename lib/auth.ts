@@ -8,7 +8,7 @@ if (!AUTH_SECRET) {
   throw new Error("AUTH_SECRET is not set in .env");
 }
 
-export function signAuthToken(payload: { id: number; username: string; email: string; tokenVersion: number }) {
+export function signAuthToken(payload: { id: number; tokenVersion: number }) {
   return jwt.sign(payload, AUTH_SECRET, { expiresIn: "7d", algorithm: "HS256" });
 }
 
@@ -16,8 +16,6 @@ export function verifyAuthToken(token: string) {
   try {
     return jwt.verify(token, AUTH_SECRET, { algorithms: ["HS256"] }) as {
       id: number;
-      username: string;
-      email: string;
       tokenVersion: number;
       iat: number;
       exp: number;

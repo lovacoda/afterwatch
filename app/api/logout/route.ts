@@ -4,8 +4,8 @@ export async function POST() {
   const res = NextResponse.json({ ok: true });
   res.cookies.set("afterwatch_token", "", {
     httpOnly: true,
-    secure: false,
-    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
     path: "/",
     maxAge: 0
   });

@@ -126,10 +126,20 @@ Asagidaki maddeler onceki denetimlerde tespit edilip giderilmistir:
 | O7 | ORTA | mediaType validation yok | DUZELTILDI |
 | O8 | ORTA | check-username rate limit yok | DUZELTILDI |
 | D1 | DUSUK | bcrypt cost 10 → 12 | DUZELTILDI |
-| D2 | DUSUK | JWT payload fazla bilgi | ACIK |
+| D2 | DUSUK | JWT payload fazla bilgi | DUZELTILDI — sadece id + tokenVersion |
 | D3 | DUSUK | In-memory rate limiter | ACIK |
-| D4 | DUSUK | Cookie sameSite lax | ACIK |
+| D4 | DUSUK | Cookie sameSite lax | DUZELTILDI — strict |
 
-**Toplam:** 19 bulgu — 14 duzeltildi (1 kismen), 5 acik (0 kritik, 1 yuksek, 2 orta, 3 dusuk)
+**Toplam:** 19 bulgu — 15 duzeltildi (1 kismen), 4 acik (0 kritik, 1 yuksek, 2 orta, 2 dusuk)
 
-**Acik kalanlar kod ile cozulemiyor:** Y2 (deployment/infra), O1 (kismen duzeltildi, tam fix buyuk refactor), O2 (buyuk refactor), D2-D4 (kabul edilebilir risk veya production-only gereksinim)
+---
+
+## PRODUCTION'A GECINCE YAPILACAKLAR
+
+| # | Ne yapilacak | Neden |
+|---|-------------|-------|
+| 1 | Reverse proxy kur (nginx/Caddy) ve `proxy_set_header X-Forwarded-For $remote_addr` ekle | IP spoofing ile rate limit bypass engellenir (Y2) |
+| 2 | Rate limiter'i Redis'e tasI — `RateLimiterMemory` → `RateLimiterRedis` | Sunucu restart'ta sayaclar sifirlanmaz, multi-instance calisir (D3) |
+| 3 | Deploy platformunu sec: Vercel ise Y2 otomatik cozulur, VPS ise nginx gerekir | — |
+| 4 | HTTPS zorunlu oldugundan emin ol — cookie `secure: true` zaten production'da aktif | — |
+| 5 | AUTH_SECRET'i production ortam degiskeni olarak ayarla (kod icinde tutma) | — |
