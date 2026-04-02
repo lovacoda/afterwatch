@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid credentials" }, { status: 401 });
   }
 
-  const token = signAuthToken({ id: user.id, username: user.username, email: user.email });
+  const token = signAuthToken({ id: user.id, username: user.username, email: user.email, tokenVersion: user.tokenVersion });
 
   const res = NextResponse.json({
     ok: true,

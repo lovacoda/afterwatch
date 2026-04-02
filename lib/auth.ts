@@ -8,7 +8,7 @@ if (!AUTH_SECRET) {
   throw new Error("AUTH_SECRET is not set in .env");
 }
 
-export function signAuthToken(payload: { id: number; username: string; email: string }) {
+export function signAuthToken(payload: { id: number; username: string; email: string; tokenVersion: number }) {
   return jwt.sign(payload, AUTH_SECRET, { expiresIn: "7d", algorithm: "HS256" });
 }
 
@@ -18,6 +18,7 @@ export function verifyAuthToken(token: string) {
       id: number;
       username: string;
       email: string;
+      tokenVersion: number;
       iat: number;
       exp: number;
     };
@@ -36,6 +37,11 @@ export async function getUserFromRequest(req: NextRequest) {
   const user = await prisma.user.findUnique({
     where: { id: payload.id },
   });
+
+  if (!user) return null;
+
+  // Token version mismatch — password was changed, token is invalidated
+  if (user.tokenVersion !== payload.tokenVersion) return null;
 
   return user;
 }

@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
       if (!resetToken || resetToken.expiresAt < new Date()) {
         throw new Error("INVALID_TOKEN");
       }
-      await tx.user.update({ where: { id: resetToken.userId }, data: { password: hashed } });
+      await tx.user.update({ where: { id: resetToken.userId }, data: { password: hashed, tokenVersion: { increment: 1 } } });
       await tx.passwordResetToken.delete({ where: { token } });
     });
   } catch (err: any) {
