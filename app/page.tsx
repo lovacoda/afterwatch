@@ -18,8 +18,15 @@ type Commenter = {
 
 const CROP_SIZE = 260;
 
-function renderAvatar(avatarUrl: string | null, size: number) {
+function renderAvatar(avatarUrl: string | null, username: string | null, size: number) {
   const src = avatarUrl || "/default_pp.png";
+  let crop: { scale: number; x: number; y: number } | null = null;
+  if (username) {
+    try {
+      const stored = localStorage.getItem(`afterwatch_avatarCrop_${username}`);
+      if (stored) crop = JSON.parse(stored);
+    } catch {}
+  }
   return (
     <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: "radial-gradient(circle at top, #111827, #020617)", position: "relative" }}>
       <div style={{
@@ -29,8 +36,8 @@ function renderAvatar(avatarUrl: string | null, size: number) {
         transformOrigin: "center center",
         backgroundImage: `url(${src})`,
         backgroundRepeat: "no-repeat",
-        backgroundSize: "120% auto",
-        backgroundPosition: "center center",
+        backgroundSize: crop ? `${crop.scale * 100}% auto` : "cover",
+        backgroundPosition: crop ? `${crop.x}px ${crop.y}px` : "center",
       }} />
     </div>
   );
@@ -50,7 +57,7 @@ function TopCommentersList({ commenters, router }: { commenters: Commenter[]; ro
             onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; }}
           >
             <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.4)", width: 16, flexShrink: 0 }}>{i + 1}</span>
-            {renderAvatar(c.avatarUrl, 32)}
+            {renderAvatar(c.avatarUrl, c.username, 32)}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.username}</div>
               <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{c.commentCount} comment{c.commentCount !== 1 ? "s" : ""}</div>

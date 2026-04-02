@@ -940,19 +940,19 @@ const shouldShowGeneralPanel =
           position: "relative",
           width: "72%",
           margin: "0 auto",
-          paddingTop: isMobile ? 28 : 60,
-          paddingBottom: 20,
+          paddingTop: isMobile ? 20 : 44,
+          paddingBottom: 12,
         }}
       >
         <div
           style={{
             textAlign: "center",
-            marginBottom: 16,
+            marginBottom: 10,
           }}
         >
           <div
             style={{
-              fontSize: isMobile ? 28 : 46,
+              fontSize: isMobile ? 24 : 38,
               fontWeight: 800,
               letterSpacing: 0.4,
               lineHeight: 1.2,
@@ -967,8 +967,8 @@ const shouldShowGeneralPanel =
               justifyContent: "center",
               gap: 10,
               opacity: 0.7,
-              fontSize: 14,
-              marginTop: 8,
+              fontSize: 13,
+              marginTop: 6,
               flexWrap: "wrap",
             }}
           >
@@ -979,8 +979,8 @@ const shouldShowGeneralPanel =
 
           <div
             style={{
-              marginTop: 8,
-              fontSize: 14,
+              marginTop: 6,
+              fontSize: 13,
               opacity: 0.8,
             }}
           >
@@ -991,8 +991,8 @@ const shouldShowGeneralPanel =
           {type === "tv" && (
             <div
               style={{
-                marginTop: 6,
-                fontSize: 13,
+                marginTop: 4,
+                fontSize: 12,
                 opacity: selectedSeason && selectedEpisode ? 0.75 : 0,
                 minHeight: 18,
               }}
@@ -1022,6 +1022,7 @@ const shouldShowGeneralPanel =
           gap: 28,
           alignItems: "stretch",
           paddingBottom: 30,
+          paddingTop: 0,
         }}
       >
 {(data.poster || shouldShowEpisodePanel || shouldShowGeneralPanel) && (
