@@ -2,48 +2,27 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyAuthToken } from "@/lib/auth";
+import { getUserFromRequest } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
-  const token = req.cookies.get("afterwatch_token")?.value;
+  const me = await getUserFromRequest(req);
 
-  if (!token) {
+  if (!me) {
     return NextResponse.json({ ok: false, user: null }, { status: 200 });
   }
 
-  const payload = verifyAuthToken(token);
-  if (!payload) {
-    return NextResponse.json({ ok: false, user: null }, { status: 200 });
-  }
-
-  const [userRaw, likeCount] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: payload.id },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        avatarUrl: true,
-        createdAt: true,
-        _count: {
-          select: { comments: true },
-        },
-      },
-    }),
-    prisma.like.count({ where: { comment: { userId: payload.id } } }),
+  const [commentCount, likeCount] = await Promise.all([
+    prisma.comment.count({ where: { userId: me.id } }),
+    prisma.like.count({ where: { comment: { userId: me.id } } }),
   ]);
 
-  if (!userRaw) {
-    return NextResponse.json({ ok: false, user: null }, { status: 200 });
-  }
-
   const user = {
-    id: userRaw.id,
-    username: userRaw.username,
-    email: userRaw.email,
-    avatarUrl: userRaw.avatarUrl,
-    createdAt: userRaw.createdAt,
-    commentCount: userRaw._count.comments,
+    id: me.id,
+    username: me.username,
+    email: me.email,
+    avatarUrl: me.avatarUrl,
+    createdAt: me.createdAt,
+    commentCount,
     likeCount,
   };
 

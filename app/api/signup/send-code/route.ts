@@ -66,8 +66,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Username or email already taken" }, { status: 400 });
   }
 
-  // Delete any previous verification codes for this email
-  await prisma.emailVerification.deleteMany({ where: { email } });
+  // Delete previous codes for this email + expired codes globally (lazy cleanup)
+  await Promise.all([
+    prisma.emailVerification.deleteMany({ where: { email } }),
+    prisma.emailVerification.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
+  ]);
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const expiresAt = new Date(Date.now() + 1000 * 60 * 15); // 15 minutes

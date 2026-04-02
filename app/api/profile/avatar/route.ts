@@ -85,12 +85,14 @@ export async function POST(req: NextRequest) {
   await fs.writeFile(filePath, buffer);
 
   if (previousAvatar && previousAvatar.startsWith("/avatars/")) {
-    const previousPath = path.join(
+    const previousPath = path.resolve(
       process.cwd(),
       "public",
       previousAvatar.replace(/^\//, "")
     );
-    fs.unlink(previousPath).catch(() => {});
+    if (previousPath.startsWith(path.resolve(uploadDir))) {
+      fs.unlink(previousPath).catch(() => {});
+    }
   }
 
   const updated = await prisma.user.update({
@@ -111,8 +113,11 @@ export async function DELETE(req: NextRequest) {
 
   const previousAvatar = user.avatarUrl as string | null;
   if (previousAvatar && previousAvatar.startsWith("/avatars/")) {
-    const previousPath = path.join(process.cwd(), "public", previousAvatar.replace(/^\//, ""));
-    fs.unlink(previousPath).catch(() => {});
+    const avatarsDir = path.resolve(process.cwd(), "public", "avatars");
+    const previousPath = path.resolve(process.cwd(), "public", previousAvatar.replace(/^\//, ""));
+    if (previousPath.startsWith(avatarsDir)) {
+      fs.unlink(previousPath).catch(() => {});
+    }
   }
 
   await prisma.user.update({ where: { id: user.id }, data: { avatarUrl: null } });

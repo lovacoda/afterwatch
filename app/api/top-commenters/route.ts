@@ -1,7 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { RateLimiterMemory } from "rate-limiter-flexible";
+import { getIp, rateLimit } from "@/lib/rateLimit";
 
-export async function GET() {
+const topCommentersLimiter = new RateLimiterMemory({
+  points: 30,
+  duration: 60,
+});
+
+export async function GET(req: NextRequest) {
+  const limited = await rateLimit(topCommentersLimiter, getIp(req));
+  if (limited) return limited;
   const results = await prisma.comment.groupBy({
     by: ["userId"],
     _count: { id: true },

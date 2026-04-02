@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { RateLimiterMemory } from "rate-limiter-flexible";
+import { getIp, rateLimit } from "@/lib/rateLimit";
+
+const leaderboardLimiter = new RateLimiterMemory({
+  points: 20,
+  duration: 60,
+});
 
 export async function GET(req: NextRequest) {
+  const limited = await rateLimit(leaderboardLimiter, getIp(req));
+  if (limited) return limited;
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
   const limit = page === 1 ? 100 : 500;

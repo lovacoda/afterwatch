@@ -40,6 +40,12 @@ export const reportLimiter = new RateLimiterMemory({
   duration: 60 * 60,
 });
 
+/** Signup (OTP verify): 10 attempts per IP per 15 minutes */
+export const signupLimiter = new RateLimiterMemory({
+  points: 10,
+  duration: 15 * 60,
+});
+
 /** Returns the client IP from a Next.js request */
 export function getIp(req: NextRequest): string {
   return (

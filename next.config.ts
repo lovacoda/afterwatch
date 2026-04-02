@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               "img-src 'self' https://image.tmdb.org data: blob:",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "connect-src 'self' https://api.themoviedb.org",
               "font-src 'self'",

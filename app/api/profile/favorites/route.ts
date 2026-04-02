@@ -23,6 +23,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Missing fields" }, { status: 400 });
   }
 
+  if (!["movie", "tv"].includes(mediaType)) {
+    return NextResponse.json({ ok: false, error: "Invalid mediaType" }, { status: 400 });
+  }
+
   const count = await prisma.favoriteTitle.count({ where: { userId: me.id } });
   if (count >= 8) {
     return NextResponse.json({ ok: false, error: "Maximum 8 favorites allowed" }, { status: 400 });

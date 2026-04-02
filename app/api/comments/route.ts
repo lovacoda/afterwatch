@@ -108,9 +108,17 @@ export async function POST(req: NextRequest) {
     notifyCommentId?: number;
   };
 
-  if (!type || !id || !text) {
+  if (!type || !id || !text?.trim()) {
     return NextResponse.json(
       { ok: false, error: "Missing fields" },
+      { status: 400 }
+    );
+  }
+
+  const ALLOWED_TYPES = ["movie", "tv"];
+  if (!ALLOWED_TYPES.includes(type)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid type" },
       { status: 400 }
     );
   }
@@ -132,7 +140,7 @@ export async function POST(req: NextRequest) {
 
   const comment = await prisma.comment.create({
     data: {
-      text,
+      text: text.trim(),
       tmdbId: tmdbId as number,
       mediaType: type,
       season: season ?? null,

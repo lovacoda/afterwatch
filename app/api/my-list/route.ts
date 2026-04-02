@@ -51,6 +51,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!["movie", "tv"].includes(mediaType)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid mediaType" },
+        { status: 400 }
+      );
+    }
+
     // unique composite key ismi schema.prisma’daki @@unique ile aynı olmalı
     const existing = await prisma.listItem.findUnique({
       where: {

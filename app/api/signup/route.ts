@@ -2,10 +2,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { signAuthToken } from "@/lib/auth";
+import { signupLimiter, getIp, rateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const limited = await rateLimit(signupLimiter, getIp(req));
+  if (limited) return limited;
+
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+  }
   const email = body.email?.toLowerCase().trim();
   const username = body.username?.toLowerCase().trim();
   const password = body.password;
@@ -21,7 +31,11 @@ export async function POST(req: NextRequest) {
     orderBy: { createdAt: "desc" },
   });
 
-  if (!verification || verification.code !== code) {
+  const codeMatch = verification && code.length === verification.code.length
+    ? crypto.timingSafeEqual(Buffer.from(verification.code), Buffer.from(code))
+    : false;
+
+  if (!verification || !codeMatch) {
     return NextResponse.json({ ok: false, error: "Invalid verification code" }, { status: 400 });
   }
 
@@ -37,7 +51,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Username or email already taken" }, { status: 400 });
   }
 
-  const hashed = await bcrypt.hash(password, 10);
+  const hashed = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.create({
     data: { username, email, password: hashed },

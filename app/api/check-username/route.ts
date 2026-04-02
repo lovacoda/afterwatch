@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { RateLimiterMemory } from "rate-limiter-flexible";
+import { getIp, rateLimit } from "@/lib/rateLimit";
+
+const checkUsernameLimiter = new RateLimiterMemory({
+  points: 30,
+  duration: 60,
+});
 
 export async function GET(req: NextRequest) {
+  const limited = await rateLimit(checkUsernameLimiter, getIp(req));
+  if (limited) return limited;
+
   const username = req.nextUrl.searchParams.get("username")?.toLowerCase().trim();
 
   if (!username) {

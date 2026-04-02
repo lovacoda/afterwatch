@@ -107,8 +107,8 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 
 ### Rate Limiting (`lib/rateLimit.ts`)
 - `rate-limiter-flexible` paketi, `RateLimiterMemory` (single process; multi-instance için RateLimiterRedis'e geç)
-- login: 10/15dk IP | send-code: 5/saat IP | forgot-password: 3/saat IP
-- comments: 5/dk user | likes: 30/dk user | reports: 10/saat user
+- login: 10/15dk IP | send-code: 5/saat IP | forgot-password: 3/saat IP | signup: 10/15dk IP
+- comments: 5/dk user | likes: 30/dk user | reports: 10/saat user | check-username: 30/dk IP
 - 429 dönünce `showRateLimitToast()` ile sağ üstte kırmızı toast gösteriliyor (`app/RateLimitToast.tsx`)
 
 ### Comment Section
