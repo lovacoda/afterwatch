@@ -86,6 +86,12 @@ export default function UserProfilePage() {
   const [cropSaved, setCropSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // User search
+  const [userQuery, setUserQuery] = useState("");
+  const [userResults, setUserResults] = useState<{ username: string; avatarUrl: string | null }[]>([]);
+  const [userSearching, setUserSearching] = useState(false);
+  const userSearchRef = useRef<HTMLDivElement | null>(null);
+
   // Favorites
   const [favorites, setFavorites] = useState<FavoriteTitle[]>([]);
   const [showFavSearch, setShowFavSearch] = useState(false);
@@ -174,6 +180,33 @@ export default function UserProfilePage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [favQuery]);
+
+  // User search debounce
+  useEffect(() => {
+    if (!userQuery.trim()) { setUserResults([]); return; }
+    const timer = setTimeout(() => {
+      setUserSearching(true);
+      fetch(`/api/search-users?q=${encodeURIComponent(userQuery.trim())}`)
+        .then((r) => r.json())
+        .then((d) => { if (d.ok) setUserResults(d.users); })
+        .catch(() => {})
+        .finally(() => setUserSearching(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [userQuery]);
+
+  // Close user search on outside click
+  useEffect(() => {
+    if (!userQuery) return;
+    function handleClick(e: MouseEvent) {
+      if (userSearchRef.current && !userSearchRef.current.contains(e.target as Node)) {
+        setUserQuery("");
+        setUserResults([]);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [userQuery]);
 
   // Avatar crop changed event listener (for TopNav sync)
   useEffect(() => {
@@ -298,8 +331,69 @@ export default function UserProfilePage() {
         justifyContent: "center",
         padding: isMobile ? "24px 16px 40px" : "48px 20px 60px",
         boxSizing: "border-box",
+        overflowX: "hidden",
       }}
     >
+      {/* User search — fixed top right */}
+      {!isMobile && (
+        <div ref={userSearchRef} style={{ position: "fixed", top: 84, right: 192, width: 220, zIndex: 100 }}>
+          <div style={{ position: "relative" }}>
+            <svg
+              width="15" height="15" viewBox="0 0 24 24" fill="none"
+              stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+            >
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search users…"
+              value={userQuery}
+              onChange={(e) => setUserQuery(e.target.value)}
+              style={{
+                width: "100%", boxSizing: "border-box",
+                height: 36, background: "#101114",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 10, padding: "0 12px 0 34px",
+                color: "#f3f4f6", fontSize: 13, outline: "none",
+              }}
+            />
+            {userSearching && (
+              <div style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.4, fontSize: 12 }}>…</div>
+            )}
+          </div>
+          {userResults.length > 0 && (
+            <div style={{
+              position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
+              background: "rgba(10,12,18,0.97)", border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: 10, overflow: "hidden",
+            }}>
+              {userResults.map((u) => (
+                <div
+                  key={u.username}
+                  onClick={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); }}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 10,
+                    padding: "9px 12px", cursor: "pointer",
+                    borderBottom: "1px solid rgba(255,255,255,0.05)",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  <div style={{
+                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                    background: "rgba(255,255,255,0.1)",
+                    backgroundImage: u.avatarUrl ? `url(${u.avatarUrl})` : undefined,
+                    backgroundSize: "cover", backgroundPosition: "center",
+                  }} />
+                  <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <style>{`
         .profile-avatar-wrap:hover .avatar-change-hint { opacity: 1; }
         .avatar-change-hint { transition: opacity 140ms ease-out; }
@@ -588,11 +682,11 @@ export default function UserProfilePage() {
       {/* Photo options modal (own profile) */}
       {isOwn && showPhotoOptions && (
         <div
-          onClick={() => setShowPhotoOptions(false)}
+          onMouseDown={() => setShowPhotoOptions(false)}
           style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             style={{
               width: "90%", maxWidth: 360,
               background: "rgba(10,12,20,0.98)", borderRadius: 20, padding: "24px",
@@ -633,11 +727,11 @@ export default function UserProfilePage() {
       {/* Avatar upload modal (own profile) */}
       {isOwn && showAvatarModal && (
         <div
-          onClick={() => { setShowAvatarModal(false); setDragActive(false); }}
+          onMouseDown={() => { setShowAvatarModal(false); setDragActive(false); }}
           style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             style={{ width: "90%", maxWidth: 480, background: "rgba(10,12,20,0.98)", borderRadius: 20, padding: "24px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.9)", display: "flex", flexDirection: "column", gap: 16 }}
           >
             <div style={{ fontSize: 16, fontWeight: 600 }}>Change profile photo</div>
@@ -660,9 +754,9 @@ export default function UserProfilePage() {
 
       {/* Crop modal (own profile) */}
       {isOwn && showCropModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
+        <div onMouseDown={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
           <div
-            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             style={{ width: "100%", maxWidth: 580, background: "rgba(7,9,18,0.98)", borderRadius: 20, padding: "22px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.95)", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
           >
             <div style={{ fontSize: 16, fontWeight: 600 }}>Adjust profile photo</div>

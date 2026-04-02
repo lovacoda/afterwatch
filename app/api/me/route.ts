@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   const [commentCount, likeCount] = await Promise.all([
     prisma.comment.count({ where: { userId: me.id } }),
-    prisma.like.count({ where: { comment: { userId: me.id } } }),
+    prisma.like.count({ where: { comment: { userId: me.id }, NOT: { userId: me.id } } }),
   ]);
 
   const user = {

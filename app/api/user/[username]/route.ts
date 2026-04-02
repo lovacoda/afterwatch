@@ -24,7 +24,7 @@ export async function GET(
   }
 
   const likeCount = await prisma.like.count({
-    where: { comment: { userId: userRaw.id } },
+    where: { comment: { userId: userRaw.id }, NOT: { userId: userRaw.id } },
   });
 
   return NextResponse.json({
