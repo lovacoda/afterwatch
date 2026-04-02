@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyAuthToken, getUserFromRequest } from "@/lib/auth";
+import { commentLimiter, rateLimit } from "@/lib/rateLimit";
 
 const MAX_COMMENT_LENGTH = 5000;
 
@@ -79,6 +80,9 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
+
+  const limited = await rateLimit(commentLimiter, `comment:${me.id}`);
+  if (limited) return limited;
 
   let body: any;
   try {

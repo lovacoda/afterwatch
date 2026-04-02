@@ -5,6 +5,8 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "../../../AuthContext";
 import { CommentCard } from "./CommentCard";
+import { CommentInput } from "./CommentInput";
+import { showRateLimitToast } from "../../../RateLimitToast";
 
 type TitleData = {
   title: string;
@@ -85,7 +87,6 @@ export default function TitlePage() {
   const [backdropOverride, setBackdropOverride] = useState<string | null>(null);
 
   const [comments, setComments] = useState<Comment[]>([]);
-  const [newComment, setNewComment] = useState("");
   const [likedMap, setLikedMap] = useState<{ [id: number]: boolean }>({});
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
   const [replyAnchorId, setReplyAnchorId] = useState<number | null>(null); // which reply the input appears after (null = root level)
@@ -100,13 +101,13 @@ export default function TitlePage() {
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [sortMode, setSortMode] = useState<"recent" | "liked">("recent");
 
-  const [isCommentFocused, setIsCommentFocused] = useState(false);
 
   const sortRef = useRef<HTMLDivElement | null>(null);
   const { user } = useAuth();
   const [isMobile, setIsMobile] = useState(false);
   const [hiddenComments, setHiddenComments] = useState<Set<number>>(new Set());
   const [reportedComments, setReportedComments] = useState<Set<number>>(new Set());
+  const [visibleCount, setVisibleCount] = useState(25);
   const [reportSubMenu, setReportSubMenu] = useState<number | null>(null);
 
   useEffect(() => {
@@ -386,6 +387,7 @@ const mapped: TitleData = {
       });
 
       setComments(roots);
+      setVisibleCount(25);
     }
 
     loadComments();
@@ -491,6 +493,11 @@ const mapped: TitleData = {
         credentials: "include",
         body: JSON.stringify({ commentId }),
       });
+      if (res.status === 429) {
+        showRateLimitToast("Too many likes. Slow down a bit.");
+        setLikedMap((prev) => ({ ...prev, [commentId]: !prev[commentId] }));
+        return;
+      }
       const data = await res.json();
       if (data.ok) {
         // Sync actual count from server
@@ -551,14 +558,10 @@ const mapped: TitleData = {
     });
   }
 
-  const handleSend = async () => {
-    if (!newComment.trim()) return;
+  const handleSend = useCallback(async (text: string) => {
+    if (!text) return;
 
-    const payload: any = {
-      type,
-      id,
-      text: newComment.trim(),
-    };
+    const payload: any = { type, id, text };
 
     if (type === "tv" && selectedSeason && selectedEpisode) {
       payload.season = selectedSeason;
@@ -572,14 +575,17 @@ const mapped: TitleData = {
       body: JSON.stringify(payload),
     });
 
+    if (res.status === 429) {
+      showRateLimitToast("You're commenting too fast. Slow down a bit.");
+      return;
+    }
+
     const data = await res.json();
 
     if (data.ok && data.comment) {
       setComments((prev) => [data.comment, ...prev]);
-      setNewComment("");
-      setIsCommentFocused(false);
     }
-  };
+  }, [type, id, selectedSeason, selectedEpisode]);
 
   const handleReplySend = async () => {
     if (!replyingToId || !replyText.trim()) return;
@@ -616,6 +622,11 @@ const mapped: TitleData = {
       credentials: "include",
       body: JSON.stringify(payload),
     });
+
+    if (res.status === 429) {
+      showRateLimitToast("You're commenting too fast. Slow down a bit.");
+      return;
+    }
 
     const data = await res.json();
 
@@ -708,6 +719,10 @@ const mapped: TitleData = {
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ commentId: id, reason }),
+    }).then((res) => {
+      if (res.status === 429) {
+        showRateLimitToast("Too many reports. Please try again later.");
+      }
     });
   }, []);
 
@@ -798,9 +813,6 @@ const shouldShowGeneralPanel =
   const episodeSelectionRequired =
     type === "tv" && (!selectedSeason || !selectedEpisode);
 
-  const canSendComment = !!newComment.trim() && !episodeSelectionRequired;
-
-  const showCommentButtons = isCommentFocused || !!newComment.trim();
 
   const sortedRootComments = (() => {
     const arr = [...comments];
@@ -908,13 +920,17 @@ const shouldShowGeneralPanel =
 
       <div
         style={{
-          position: "absolute",
-          inset: 0,
+          position: "fixed",
+          top: isMobile ? 56 : 70,
+          left: 0,
+          right: 0,
+          bottom: 0,
           backgroundImage: backdropToUse ? `url(${backdropToUse})` : "",
           backgroundSize: "cover",
           backgroundPosition: "center",
           opacity: 0.22,
           filter: "blur(12px)",
+          pointerEvents: "none",
         }}
       />
 
@@ -1286,6 +1302,7 @@ const shouldShowGeneralPanel =
                       onClick={() => {
                         setSortMode("liked");
                         setSortMenuOpen(false);
+                        setVisibleCount(25);
                       }}
                       style={{
                         width: "100%",
@@ -1305,6 +1322,7 @@ const shouldShowGeneralPanel =
                       onClick={() => {
                         setSortMode("recent");
                         setSortMenuOpen(false);
+                        setVisibleCount(25);
                       }}
                       style={{
                         width: "100%",
@@ -1356,96 +1374,12 @@ const shouldShowGeneralPanel =
                 </div>
               </div>
             ) : (
-            <div
-              style={{
-                display: "flex",
-                gap: 12,
-                marginBottom: 10,
-              }}
-            >
-              {renderAvatar(me?.username, me?.avatarUrl, COMMENT_AVATAR_SIZE)}
-
-              <div
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
-              >
-                <input
-                  placeholder={
-                    type === "tv"
-                      ? episodeSelectionRequired
-                        ? "Select a season and episode to comment…"
-                        : "Add a public comment…"
-                      : "Add a public comment…"
-                  }
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  onFocus={() => setIsCommentFocused(true)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                  disabled={episodeSelectionRequired}
-                  style={{
-                    border: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.3)",
-                    background: "transparent",
-                    padding: "6px 0",
-                    fontSize: 16,
-                    color: episodeSelectionRequired ? "#6b7280" : "#F9FAFB",
-                    outline: "none",
-                  }}
-                />
-
-                {showCommentButtons && (
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      gap: 8,
-                      marginTop: 1,
-                    }}
-                  >
-                    <button
-                      onClick={() => {
-                        setNewComment("");
-                        setIsCommentFocused(false);
-                      }}
-                      style={{
-                        border: "none",
-                        background: "transparent",
-                        fontSize: 13,
-                        padding: "6px 10px",
-                        borderRadius: 18,
-                        cursor: "pointer",
-                        color: "#E5E7EB",
-                      }}
-                    >
-                      Cancel
-                    </button>
-
-                    <button
-                      onClick={handleSend}
-                      disabled={!canSendComment}
-                      style={{
-                        border: "none",
-                        fontSize: 13,
-                        padding: "6px 14px",
-                        borderRadius: 18,
-                        cursor: canSendComment ? "pointer" : "not-allowed",
-                        background: canSendComment
-                          ? "#3b82f6"
-                          : "rgba(55,65,81,0.8)",
-                        color: "#F9FAFB",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Comment
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+              <CommentInput
+                isTv={type === "tv"}
+                episodeSelectionRequired={episodeSelectionRequired}
+                avatarNode={renderAvatar(me?.username, me?.avatarUrl, COMMENT_AVATAR_SIZE)}
+                onSend={handleSend}
+              />
             )}
 
             <div
@@ -1465,7 +1399,7 @@ const shouldShowGeneralPanel =
                 </div>
               )}
 
-              {sortedRootComments.map((c) => {
+              {sortedRootComments.slice(0, visibleCount).map((c) => {
                 const isReplyOpen = replyingToId === c.id;
                 const isEditingThis = editing?.type === 'root' && editing?.id === c.id;
                 const isEditingReply = editing?.type === 'reply';
@@ -1511,7 +1445,28 @@ const shouldShowGeneralPanel =
                     onUserClick={handleUserClick}
                   />
                 );
-              })}            </div>
+              })}
+
+              {visibleCount < sortedRootComments.length && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: 16, marginBottom: 8 }}>
+                  <button
+                    onClick={() => setVisibleCount((prev) => prev + 25)}
+                    style={{
+                      background: "rgba(255,255,255,0.06)",
+                      border: "1px solid rgba(255,255,255,0.12)",
+                      color: "#E5E7EB",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      padding: "10px 28px",
+                      borderRadius: 20,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Load more ({sortedRootComments.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {type === "tv" && seasons.length > 0 && (

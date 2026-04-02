@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
+import { reportLimiter, rateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   const me = await getUserFromRequest(req);
@@ -8,6 +9,9 @@ export async function POST(req: NextRequest) {
   if (!me) {
     return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
   }
+
+  const limited = await rateLimit(reportLimiter, `report:${me.id}`);
+  if (limited) return limited;
 
   let body: any;
   try {

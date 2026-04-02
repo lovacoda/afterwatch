@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import nodemailer from "nodemailer";
 import { promises as dns } from "dns";
+import { sendCodeLimiter, getIp, rateLimit } from "@/lib/rateLimit";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -24,6 +25,9 @@ async function hasMxRecord(domain: string): Promise<boolean> {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(sendCodeLimiter, getIp(req));
+  if (limited) return limited;
+
   const body = await req.json();
   const email = body.email?.toLowerCase().trim();
   const username = body.username?.toLowerCase().trim();

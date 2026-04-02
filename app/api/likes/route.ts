@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserFromRequest } from "@/lib/auth";
+import { likeLimiter, rateLimit } from "@/lib/rateLimit";
 
 // POST /api/likes — toggle like on a comment
 export async function POST(req: NextRequest) {
   const me = await getUserFromRequest(req);
   if (!me) return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+
+  const limited = await rateLimit(likeLimiter, `like:${me.id}`);
+  if (limited) return limited;
 
   let commentId: number;
   try {

@@ -18,7 +18,8 @@
 | #10 Username karakter validasyonu (`[a-zA-Z0-9_]`) | ✅ Tamamlandi | pending commit |
 | #12 Timing attack onlemi (forgot-password) | ✅ Tamamlandi | pending commit |
 | #13 Reset token race condition (Prisma transaction) | ✅ Tamamlandi | pending commit |
-| #18 req.json() try-catch (comments, likes, hidden, reports, reset-password) | ✅ Tamamlandi | pending commit |
+| #18 req.json() try-catch (comments, likes, hidden, reports, reset-password) | ✅ Tamamlandi | `1364805` |
+| #3 Rate limiting (login, signup/send-code, forgot-password, comments, likes, reports) | ✅ Tamamlandi | pending commit |
 
 **Detaylar:**
 - `app/api/profile/avatar/route.ts`: MIME allowlist, 5MB limit, magic bytes kontrolu, path traversal korumasi eklendi. SVG yasaklandi.
@@ -30,6 +31,7 @@
 - `app/api/signup/send-code/route.ts`: Username'e `^[a-zA-Z0-9_]+$` karakter validasyonu eklendi.
 - `app/api/forgot-password/route.ts`: Kullanici bulunamazsa 400-800ms yapay gecikme (timing attack onlemi).
 - `app/api/reset-password/route.ts`: Token kontrol + sifre guncelle + token sil islemi atomik `prisma.$transaction` icine alindi (race condition fix). req.json() try-catch eklendi.
+- `lib/rateLimit.ts`: RateLimiterMemory tabanli merkezi rate limiter fabrikasi olusturuldu. login (10/15dk IP), send-code (5/saat IP), forgot-password (3/saat IP), comments (20/dk user), likes (60/dk user), reports (10/saat user).
 
 ---
 

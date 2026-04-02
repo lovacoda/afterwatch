@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { forgotPasswordLimiter, getIp, rateLimit } from "@/lib/rateLimit";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -12,6 +13,9 @@ const transporter = nodemailer.createTransport({
 });
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(forgotPasswordLimiter, getIp(req));
+  if (limited) return limited;
+
   const { email: rawEmail } = await req.json();
   const email = rawEmail?.toLowerCase().trim();
 

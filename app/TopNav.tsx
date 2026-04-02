@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useAuth } from "./AuthContext";
+import { showRateLimitToast } from "./RateLimitToast";
 
 type SearchItem = {
   id: number;
@@ -42,10 +43,14 @@ export default function TopNav() {
   const [signupError, setSignupError] = useState("");
   const [loginError, setLoginError] = useState("");
   const [signupSuccess, setSignupSuccess] = useState(false);
+  const [loginSuccess, setLoginSuccess] = useState(false);
   const [signupStep, setSignupStep] = useState<"form" | "verify">("form");
   const [signupCode, setSignupCode] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [usernameMessage, setUsernameMessage] = useState("");
   const usernameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -302,6 +307,11 @@ export default function TopNav() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: signupUsername, email: signupEmail, password: signupPassword }),
     });
+    if (res.status === 429) {
+      showRateLimitToast("Too many signup attempts. Please try again later.");
+      setSignupLoading(false);
+      return;
+    }
     const data = await res.json();
     setSignupLoading(false);
     if (data.ok) {
@@ -338,6 +348,11 @@ export default function TopNav() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: forgotEmail }),
     });
+    if (res.status === 429) {
+      showRateLimitToast("Too many reset requests. Please try again later.");
+      setForgotStatus("idle");
+      return;
+    }
     const data = await res.json();
     if (data.ok) {
       setForgotStatus("sent");
@@ -359,6 +374,11 @@ export default function TopNav() {
       }),
     });
 
+    if (res.status === 429) {
+      showRateLimitToast("Too many login attempts. Please wait a few minutes.");
+      return;
+    }
+
     const data = await res.json();
 
     if (data.ok && data.user) {
@@ -366,7 +386,7 @@ export default function TopNav() {
         username: data.user.username,
         avatarUrl: data.user.avatarUrl || undefined,
       });
-      setSignupSuccess(true);
+      setLoginSuccess(true);
       setTimeout(() => window.location.reload(), 1500);
     } else {
       setLoginError(data.error || "Wrong email or password");
@@ -906,12 +926,24 @@ export default function TopNav() {
                   position: "relative",
                   background: "#05060a",
                   flexShrink: 0,
+                }}
+              >
+                <div style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  width: 260,
+                  height: 260,
+                  borderRadius: "50%",
+                  overflow: "hidden",
+                  transform: `translate(-50%, -50%) scale(${32 / 260})`,
+                  transformOrigin: "center center",
                   backgroundImage: `url(${profilePic})`,
                   backgroundRepeat: "no-repeat",
-                  backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
-                  backgroundPosition: `${((avatarCrop?.x ?? -26) * 32) / 260}px ${((avatarCrop?.y ?? -26) * 32) / 260}px`,
-                }}
-              />
+                  backgroundSize: avatarCrop ? `${avatarCrop.scale * 100}% auto` : "cover",
+                  backgroundPosition: avatarCrop ? `${avatarCrop.x}px ${avatarCrop.y}px` : "center",
+                }} />
+              </div>
               {!isMobile && (
                 <div
                   style={{
@@ -978,12 +1010,26 @@ export default function TopNav() {
                       border: "2px solid rgba(255,255,255,0.12)",
                       overflow: "hidden",
                       flexShrink: 0,
+                      position: "relative",
+                      background: "#05060a",
+                    }}
+                  >
+                    <div style={{
+                      position: "absolute",
+                      top: "50%",
+                      left: "50%",
+                      width: 260,
+                      height: 260,
+                      borderRadius: "50%",
+                      overflow: "hidden",
+                      transform: `translate(-50%, -50%) scale(${38 / 260})`,
+                      transformOrigin: "center center",
                       backgroundImage: `url(${profilePic})`,
                       backgroundRepeat: "no-repeat",
-                      backgroundSize: `${(avatarCrop?.scale ?? 1.2) * 100}% auto`,
-                      backgroundPosition: `${((avatarCrop?.x ?? -26) * 38) / 260}px ${((avatarCrop?.y ?? -26) * 38) / 260}px`,
-                    }}
-                  />
+                      backgroundSize: avatarCrop ? `${avatarCrop.scale * 100}% auto` : "cover",
+                      backgroundPosition: avatarCrop ? `${avatarCrop.x}px ${avatarCrop.y}px` : "center",
+                    }} />
+                  </div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: "#f3f4f6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {loggedUserName}
@@ -1063,6 +1109,8 @@ export default function TopNav() {
             setSignupCode("");
             setUsernameStatus("idle");
             setUsernameMessage("");
+            setShowSignupPassword(false);
+            setShowSignupConfirmPassword(false);
           }}
           style={{
             position: "fixed",
@@ -1193,6 +1241,7 @@ export default function TopNav() {
                             setSignupUsername(e.target.value);
                             checkUsernameDebounced(e.target.value);
                           }}
+                          onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                           style={{
                             width: "100%", height: 38, borderRadius: 8, padding: "0 36px 0 10px",
                             border: usernameStatus === "available" ? "1px solid #22c55e" : usernameStatus === "taken" || usernameStatus === "invalid" ? "1px solid #ef4444" : "1px solid rgba(255,255,255,0.2)",
@@ -1220,21 +1269,36 @@ export default function TopNav() {
                       placeholder="Email"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                       style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
                     />
                     {/* Password field + strength */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <input
-                        type="password"
-                        placeholder="Password"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        style={{
-                          height: 38, borderRadius: 8, padding: "0 10px",
-                          border: signupPassword.length > 0 && signupPassword.length < 6 ? "1px solid #ef4444" : signupPassword.length >= 6 ? "1px solid rgba(255,255,255,0.2)" : "1px solid rgba(255,255,255,0.2)",
-                          background: "#0c0d11", color: "#fff", fontSize: 16,
-                        }}
-                      />
+                      <div style={{ position: "relative" }}>
+                        <input
+                          type={showSignupPassword ? "text" : "password"}
+                          placeholder="Password"
+                          value={signupPassword}
+                          onChange={(e) => setSignupPassword(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
+                          style={{
+                            width: "100%", height: 38, borderRadius: 8, padding: "0 38px 0 10px",
+                            border: signupPassword.length > 0 && signupPassword.length < 6 ? "1px solid #ef4444" : "1px solid rgba(255,255,255,0.2)",
+                            background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSignupPassword(v => !v)}
+                          style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", padding: 0, color: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center" }}
+                        >
+                          {showSignupPassword ? (
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                          ) : (
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          )}
+                        </button>
+                      </div>
                       {signupPassword.length > 0 && (() => {
                         const p = signupPassword;
                         const meetsMin = p.length >= 6;
@@ -1276,19 +1340,30 @@ export default function TopNav() {
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       <div style={{ position: "relative" }}>
                         <input
-                          type="password"
+                          type={showSignupConfirmPassword ? "text" : "password"}
                           placeholder="Confirm password"
                           value={signupConfirmPassword}
                           onChange={(e) => setSignupConfirmPassword(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                           style={{
-                            width: "100%", height: 38, borderRadius: 8, padding: "0 10px",
+                            width: "100%", height: 38, borderRadius: 8, padding: "0 38px 0 10px",
                             border: signupConfirmPassword.length > 0 ? (signupConfirmPassword === signupPassword ? "1px solid #22c55e" : "1px solid #ef4444") : "1px solid rgba(255,255,255,0.2)",
                             background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
                           }}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowSignupConfirmPassword(v => !v)}
+                          style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", padding: 0, color: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center" }}
+                        >
+                          {showSignupConfirmPassword ? (
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                          ) : (
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                          )}
+                        </button>
                         {signupConfirmPassword.length > 0 && signupConfirmPassword !== signupPassword && (
-                          <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", color: "#ef4444", fontSize: 16, fontWeight: 700 }}>✗</span>
+                          <span style={{ position: "absolute", right: 36, top: "50%", transform: "translateY(-50%)", color: "#ef4444", fontSize: 16, fontWeight: 700 }}>✗</span>
                         )}
                       </div>
                       {signupConfirmPassword.length > 0 && signupConfirmPassword === signupPassword && (
@@ -1371,6 +1446,8 @@ export default function TopNav() {
             setLoginError("");
             setLoginEmail("");
             setLoginPassword("");
+            setShowLoginPassword(false);
+            setLoginSuccess(false);
           }}
           style={{
             position: "fixed",
@@ -1419,7 +1496,7 @@ export default function TopNav() {
               ×
             </div>
 
-            {!userLoggedIn ? (
+            {!loginSuccess ? (
               <>
                 {showForgot ? (
                   <>
@@ -1494,21 +1571,6 @@ export default function TopNav() {
                   placeholder="Email or username"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  style={{
-                    height: 38,
-                    borderRadius: 8,
-                    padding: "0 10px",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    background: "#0c0d11",
-                    color: "#fff",
-                  }}
-                />
-
-                <input
-                  type="password"
-                  placeholder="Password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   style={{
                     height: 38,
@@ -1519,6 +1581,37 @@ export default function TopNav() {
                     color: "#fff",
                   }}
                 />
+
+                <div style={{ position: "relative" }}>
+                  <input
+                    type={showLoginPassword ? "text" : "password"}
+                    placeholder="Password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+                    style={{
+                      width: "100%", height: 38,
+                      borderRadius: 8,
+                      padding: "0 38px 0 10px",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      background: "#0c0d11",
+                      color: "#fff",
+                      fontSize: 16,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword(v => !v)}
+                    style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", padding: 0, color: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center" }}
+                  >
+                    {showLoginPassword ? (
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    ) : (
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    )}
+                  </button>
+                </div>
 
                 <button
                   onClick={handleLogin}

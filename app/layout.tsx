@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "./AuthContext";
 import "./globals.css";
 import TopNav from "./TopNav";
+import RateLimitToast from "./RateLimitToast";
 
 export const metadata: Metadata = {
   title: "Afterwatch",
@@ -35,6 +36,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <TopNav />
+          <RateLimitToast />
           {children}
         </AuthProvider>
       </body>
