@@ -68,6 +68,7 @@ export type CommentCardProps = {
   onEditSave: () => void;
   onEditCancel: () => void;
   onUserClick: (username?: string) => void;
+  isMobile?: boolean;
 };
 
 const menuBtnStyle: React.CSSProperties = {
@@ -137,7 +138,7 @@ function CommentCardInner(props: CommentCardProps) {
     onToggleLike, onHide, onUnhide, onReport, onSetReportSubMenu,
     onStartReply, onCancelReply, onReplyTextChange, onReplySend,
     onStartEdit, onEditTextChange, onEditSave, onEditCancel,
-    onUserClick,
+    onUserClick, isMobile,
   } = props;
 
   const { date: dateStr, time: timeStr } = formatDate(c.createdAt);
@@ -326,7 +327,7 @@ function CommentCardInner(props: CommentCardProps) {
 
       {/* Replies */}
       {c.replies && c.replies.length > 0 && (
-        <div style={{ marginTop: 10, marginLeft: 52, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ marginTop: 10, marginLeft: isMobile ? 24 : 52, display: "flex", flexDirection: "column", gap: 12 }}>
           {c.replies.map((r) => {
             const { date: rDateStr, time: rTimeStr } = formatDate(r.createdAt);
             const isLikedReply = likedMap[r.id] ?? false;

@@ -767,7 +767,7 @@ const mapped: TitleData = {
           background: "#07080A",
           minHeight: "100vh",
           color: "#fff",
-          padding: 40,
+          padding: isMobile ? 20 : 40,
           fontFamily: "Inter, sans-serif",
         }}
       >
@@ -783,7 +783,7 @@ const mapped: TitleData = {
           background: "#07080A",
           minHeight: "100vh",
           color: "#fff",
-          padding: 40,
+          padding: isMobile ? 20 : 40,
           fontFamily: "Inter, sans-serif",
         }}
       >
@@ -838,7 +838,7 @@ const shouldShowGeneralPanel =
     <div
       className="title-root"
       style={{
-        minHeight: "calc(100vh - 70px)",
+        minHeight: isMobile ? "calc(100vh - 56px)" : "calc(100vh - 70px)",
         width: "100%",
         maxWidth: "100vw",
         overflowX: "hidden",
@@ -938,7 +938,7 @@ const shouldShowGeneralPanel =
         className="title-width-container"
         style={{
           position: "relative",
-          width: "72%",
+          width: isMobile ? "95%" : "72%",
           margin: "0 auto",
           paddingTop: isMobile ? 20 : 44,
           paddingBottom: 12,
@@ -1014,12 +1014,13 @@ const shouldShowGeneralPanel =
         className="title-layout title-width-container"
         style={{
           position: "relative",
-          width: "72%",
-          marginLeft: "12%",
+          width: isMobile ? "95%" : "72%",
+          marginLeft: "auto",
           marginRight: "auto",
           flex: 1,
           display: "flex",
-          gap: 28,
+          flexDirection: isMobile ? "column" : undefined,
+          gap: isMobile ? 16 : 28,
           alignItems: "stretch",
           paddingBottom: 30,
           paddingTop: 0,
@@ -1029,8 +1030,8 @@ const shouldShowGeneralPanel =
   <div
     className="title-sidebar"
     style={{
-      width: 320,
-      minWidth: 260,
+      width: isMobile ? "100%" : 320,
+      minWidth: isMobile ? 0 : 260,
       alignSelf: "flex-start",
       display: "flex",
       flexDirection: "column",
@@ -1200,7 +1201,7 @@ const shouldShowGeneralPanel =
               flex: 1,
               background: "rgba(15,15,15,0.96)",
               borderRadius: 12,
-              padding: "16px 18px 18px",
+              padding: isMobile ? "12px 12px 14px" : "16px 18px 18px",
               border: "1px solid rgba(255,255,255,0.08)",
               boxShadow: "0 0 18px rgba(0,0,0,0.55)",
               display: "flex",
@@ -1409,6 +1410,7 @@ const shouldShowGeneralPanel =
                     key={c.id}
                     comment={c}
                     me={me}
+                    isMobile={isMobile}
                     avatarCropMap={avatarCropMap}
                     isLiked={likedMap[c.id] ?? false}
                     isHidden={hiddenComments.has(c.id)}
@@ -1473,7 +1475,7 @@ const shouldShowGeneralPanel =
           {type === "tv" && seasons.length > 0 && (
             <div
               style={{
-                width: 320,
+                width: isMobile ? "100%" : 320,
                 background: "rgba(7,8,12,0.9)",
                 borderRadius: 16,
                 padding: "14px 16px",
@@ -1483,7 +1485,7 @@ const shouldShowGeneralPanel =
                 display: "flex",
                 flexDirection: "column",
                 gap: 8,
-                minWidth: 260,
+                minWidth: isMobile ? 0 : 260,
               }}
             >
               <div
@@ -1648,8 +1650,8 @@ const shouldShowGeneralPanel =
               background: "#111318",
               borderRadius: 16,
               border: "1px solid rgba(255,255,255,0.1)",
-              padding: "28px 28px 22px",
-              width: 320,
+              padding: isMobile ? "24px 20px 18px" : "28px 28px 22px",
+              width: isMobile ? "min(320px, 90vw)" : 320,
               boxShadow: "0 32px 64px rgba(0,0,0,0.85)",
               display: "flex",
               flexDirection: "column",

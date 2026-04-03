@@ -45,6 +45,14 @@ export default function LeaderboardPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -71,17 +79,17 @@ export default function LeaderboardPage() {
 
   return (
     <div style={{
-      minHeight: "calc(100vh - 70px)",
+      minHeight: isMobile ? "calc(100vh - 56px)" : "calc(100vh - 70px)",
       background: "#030712",
       color: "#E5E7EB",
       fontFamily: "Inter, sans-serif",
       paddingBottom: 60,
     }}>
-      <div style={{ maxWidth: 640, margin: "0 auto", padding: "48px 16px 0" }}>
+      <div style={{ maxWidth: 640, margin: "0 auto", padding: isMobile ? "28px 14px 0" : "48px 16px 0" }}>
 
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>Leaderboard</div>
+          <div style={{ fontSize: isMobile ? 22 : 28, fontWeight: 800, letterSpacing: "-0.03em" }}>Leaderboard</div>
           <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 6 }}>
             Spam activity will result in a permanent ban.
           </div>
@@ -92,8 +100,8 @@ export default function LeaderboardPage() {
           {loading
             ? Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} style={{
-                  display: "flex", alignItems: "center", gap: 14,
-                  padding: "14px 18px", borderRadius: 14,
+                  display: "flex", alignItems: "center", gap: isMobile ? 10 : 14,
+                  padding: isMobile ? "10px 12px" : "14px 18px", borderRadius: 14,
                   background: "rgba(255,255,255,0.03)",
                   border: "1px solid rgba(255,255,255,0.06)",
                 }}>
@@ -111,8 +119,8 @@ export default function LeaderboardPage() {
                 if (!c && rank > 3) return null;
                 if (!c) return (
                   <div key={`empty-${rank}`} style={{
-                    display: "flex", alignItems: "center", gap: 14,
-                    padding: "14px 18px", borderRadius: 14,
+                    display: "flex", alignItems: "center", gap: isMobile ? 10 : 14,
+                    padding: isMobile ? "10px 12px" : "14px 18px", borderRadius: 14,
                     background: "rgba(255,255,255,0.02)",
                     border: rank === 1
                       ? "1px solid rgba(250,204,21,0.12)"
@@ -137,8 +145,8 @@ export default function LeaderboardPage() {
                   key={c.username}
                   onClick={() => router.push(`/user/${encodeURIComponent(c.username)}`)}
                   style={{
-                    display: "flex", alignItems: "center", gap: 14,
-                    padding: "14px 18px", borderRadius: 14,
+                    display: "flex", alignItems: "center", gap: isMobile ? 10 : 14,
+                    padding: isMobile ? "10px 12px" : "14px 18px", borderRadius: 14,
                     background: c.rank <= 3 ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.02)",
                     border: c.rank === 1
                       ? "1px solid rgba(250,204,21,0.25)"
@@ -166,7 +174,7 @@ export default function LeaderboardPage() {
                     {MEDAL[c.rank] ?? c.rank}
                   </div>
 
-                  <Avatar avatarUrl={c.avatarUrl} username={c.username} size={42} />
+                  <Avatar avatarUrl={c.avatarUrl} username={c.username} size={isMobile ? 36 : 42} />
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

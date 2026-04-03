@@ -503,7 +503,7 @@ export default function UserProfilePage() {
                 <div
                   key={s.label}
                   style={{
-                    padding: "16px 20px", borderRadius: 14,
+                    padding: isMobile ? "12px 14px" : "16px 20px", borderRadius: 14,
                     background: "rgba(255,255,255,0.03)",
                     border: "1px solid rgba(255,255,255,0.07)",
                     display: "flex", flexDirection: "column", gap: 6,
@@ -512,7 +512,7 @@ export default function UserProfilePage() {
                   <span style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                     {s.label}
                   </span>
-                  <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
+                  <span style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
                     {s.value}
                   </span>
                 </div>
@@ -757,11 +757,11 @@ export default function UserProfilePage() {
         <div onMouseDown={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
           <div
             onMouseDown={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 580, background: "rgba(7,9,18,0.98)", borderRadius: 20, padding: "22px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.95)", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
+            style={{ width: "92%", maxWidth: 580, background: "rgba(7,9,18,0.98)", borderRadius: 20, padding: isMobile ? "16px" : "22px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.95)", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
           >
             <div style={{ fontSize: 16, fontWeight: 600 }}>Adjust profile photo</div>
             <button onClick={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "absolute", top: 12, right: 14, width: 28, height: 28, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.12)", background: "rgba(15,23,42,0.95)", color: "#E5E7EB", fontSize: 16, cursor: "pointer" }}>×</button>
-            <div style={{ display: "flex", gap: 20, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 16 : 20, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
               <div
                 onMouseDown={handleCropMouseDown}
                 onMouseMove={handleCropMouseMove}

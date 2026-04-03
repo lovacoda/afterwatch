@@ -12,6 +12,14 @@ function ResetPasswordForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    function check() { setIsMobile(window.innerWidth <= 900); }
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   useEffect(() => {
     if (!token) setError("Invalid reset link.");
@@ -47,7 +55,7 @@ function ResetPasswordForm() {
   return (
     <div
       style={{
-        height: "calc(100vh - 70px)",
+        height: isMobile ? "calc(100vh - 56px)" : "calc(100vh - 70px)",
         background: "#030712",
         display: "flex",
         alignItems: "center",
@@ -61,7 +69,7 @@ function ResetPasswordForm() {
           background: "#0c0d11",
           border: "1px solid rgba(255,255,255,0.1)",
           borderRadius: 16,
-          padding: "40px 32px",
+          padding: isMobile ? "28px 20px" : "40px 32px",
           width: "100%",
           maxWidth: 400,
           display: "flex",

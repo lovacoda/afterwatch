@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type SearchResult = {
   id: number;
@@ -18,9 +18,12 @@ export default function SearchPage() {
   const router = useRouter();
   const qParam = params.get("q") || "";
 
+  const [inputValue, setInputValue] = useState(qParam);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     function check() { setIsMobile(window.innerWidth <= 900); }
@@ -28,6 +31,31 @@ export default function SearchPage() {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  // Autofocus input when arriving with no query
+  useEffect(() => {
+    if (!qParam) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, []);
+
+  // Sync input when URL param changes (e.g. back/forward)
+  useEffect(() => {
+    setInputValue(qParam);
+  }, [qParam]);
+
+  function handleInputChange(val: string) {
+    setInputValue(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      const trimmed = val.trim();
+      if (trimmed) {
+        router.replace(`/search?q=${encodeURIComponent(trimmed)}`);
+      } else {
+        router.replace("/search");
+      }
+    }, 350);
+  }
 
   useEffect(() => {
     if (!qParam || qParam.length < 2) {
@@ -87,55 +115,81 @@ export default function SearchPage() {
       }}
     >
       <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-        <div style={{ fontSize: isMobile ? 16 : 18, opacity: 0.5, marginBottom: isMobile ? 20 : 28 }}>
-          {loading ? "Searching…" : `Results for "${qParam}"`}
-          {!loading && results.length > 0 && (
-            <span style={{ marginLeft: 8, opacity: 0.6 }}>({results.length})</span>
-          )}
+
+        {/* Search input */}
+        <div style={{ position: "relative", marginBottom: isMobile ? 20 : 28 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
+            <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Search movies, series, anime…"
+            value={inputValue}
+            onChange={(e) => handleInputChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const trimmed = inputValue.trim();
+                if (trimmed) router.replace(`/search?q=${encodeURIComponent(trimmed)}`);
+              }
+            }}
+            style={{
+              width: "100%",
+              height: isMobile ? 48 : 52,
+              borderRadius: 12,
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.05)",
+              color: "#F9FAFB",
+              fontSize: 16,
+              padding: "0 16px 0 42px",
+              outline: "none",
+              boxSizing: "border-box",
+            }}
+          />
         </div>
+
+        {qParam && (
+          <div style={{ fontSize: isMobile ? 13 : 15, opacity: 0.45, marginBottom: isMobile ? 16 : 20 }}>
+            {loading ? "Searching…" : results.length > 0 ? `${results.length} results for "${qParam}"` : ""}
+          </div>
+        )}
 
         {!loading && results.length === 0 && qParam && (
           <div style={{ opacity: 0.5, fontSize: 14 }}>No results found.</div>
         )}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: isMobile
-              ? "repeat(auto-fill, minmax(130px, 1fr))"
-              : "repeat(auto-fill, minmax(160px, 1fr))",
-            gap: isMobile ? 10 : 16,
-          }}
-        >
+        {!qParam && (
+          <div style={{ opacity: 0.35, fontSize: 14 }}>Type something to search…</div>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column" }}>
           {results.map((r) => (
             <div
               key={`${r.media_type}-${r.id}`}
               onClick={() => router.push(`/title/${r.media_type}/${r.id}`)}
-              className="afterwatch-card"
-              style={{ width: "100%", aspectRatio: "2/3" }}
+              style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)", cursor: "pointer" }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
-              {r.poster_path ? (
-                <img
-                  src={`https://image.tmdb.org/t/p/w500${r.poster_path}`}
-                  alt={r.title || r.name || ""}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    background: "radial-gradient(circle at top, #111827, #020617)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 12,
-                    opacity: 0.5,
-                  }}
-                >
-                  No image
+              <div style={{ width: isMobile ? 42 : 48, height: isMobile ? 63 : 72, borderRadius: 8, overflow: "hidden", background: "#15171c", flexShrink: 0 }}>
+                {r.poster_path ? (
+                  <img src={`https://image.tmdb.org/t/p/w92${r.poster_path}`} alt={r.title || r.name || ""} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, opacity: 0.4 }}>No img</div>
+                )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {r.title || r.name}
                 </div>
-              )}
+                <div style={{ fontSize: 12, opacity: 0.4, marginTop: 3 }}>
+                  {r.media_type === "movie" ? "Movie" : "TV Series"}
+                </div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </div>
           ))}
         </div>

@@ -60,6 +60,10 @@ export default function TopNav() {
   const [forgotError, setForgotError] = useState("");
 
   const [isMobile, setIsMobile] = useState(false);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
+  const [mobileSearchText, setMobileSearchText] = useState("");
+  const [mobileSearchResults, setMobileSearchResults] = useState<SearchItem[]>([]);
+  const mobileSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     function checkWidth() {
@@ -470,7 +474,7 @@ export default function TopNav() {
   const leftStyle: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
-    gap: isMobile ? 14 : 32,
+    gap: isMobile ? 10 : 32,
     flexShrink: 0,
   };
 
@@ -566,28 +570,55 @@ export default function TopNav() {
             AFTERWATCH
           </div>
 
-          <div style={navLinksStyle}>
-            <div
-              style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-              onClick={() => {
-                if (userLoggedIn) {
-                  router.push("/my-list");
-                } else {
-                  setShowLogin(true);
-                  setShowSignup(false);
-                  setLoginError("");
-                }
-              }}
-            >
-              My List
+          {isMobile ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div
+                title="My List"
+                style={{ cursor: "pointer", opacity: 0.65, display: "flex", alignItems: "center" }}
+                onClick={() => {
+                  if (userLoggedIn) router.push("/my-list");
+                  else { setShowLogin(true); setShowSignup(false); setLoginError(""); }
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <div
+                title="Discover"
+                style={{ cursor: "pointer", opacity: 0.65, display: "flex", alignItems: "center" }}
+                onClick={() => router.push("/discover")}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                </svg>
+              </div>
             </div>
-            <div
-              style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-              onClick={() => router.push("/discover")}
-            >
-              Discover
+          ) : (
+            <div style={navLinksStyle}>
+              <div
+                style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                onClick={() => {
+                  if (userLoggedIn) {
+                    router.push("/my-list");
+                  } else {
+                    setShowLogin(true);
+                    setShowSignup(false);
+                    setLoginError("");
+                  }
+                }}
+              >
+                My List
+              </div>
+              <div
+                style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                onClick={() => router.push("/discover")}
+              >
+                Discover
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div
@@ -596,7 +627,7 @@ export default function TopNav() {
         >
           {isMobile ? (
             <div
-              onClick={() => router.push("/search")}
+              onClick={() => { setShowMobileSearch(true); setTimeout(() => mobileSearchRef.current?.focus(), 80); }}
               style={{ cursor: "pointer", opacity: 0.6, display: "flex", alignItems: "center", padding: "4px" }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -683,13 +714,13 @@ export default function TopNav() {
                 setSignupSuccess(false);
               }}
               style={{
-                height: isMobile ? 32 : 34,
-                padding: isMobile ? "0 14px" : "0 18px",
+                height: isMobile ? 30 : 34,
+                padding: isMobile ? "0 10px" : "0 18px",
                 borderRadius: 8,
                 border: "none",
                 background: "#e63946",
                 color: "#fff",
-                fontSize: 13,
+                fontSize: isMobile ? 12 : 13,
                 fontWeight: 600,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
@@ -704,13 +735,13 @@ export default function TopNav() {
                 setLoginError("");
               }}
               style={{
-                height: isMobile ? 32 : 34,
-                padding: isMobile ? "0 14px" : "0 18px",
+                height: isMobile ? 30 : 34,
+                padding: isMobile ? "0 10px" : "0 18px",
                 borderRadius: 8,
                 border: "1px solid rgba(255,255,255,0.5)",
                 background: "transparent",
                 color: "#fff",
-                fontSize: 13,
+                fontSize: isMobile ? 12 : 13,
                 fontWeight: 500,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
@@ -1120,22 +1151,22 @@ export default function TopNav() {
             height: "100vh",
             background: "rgba(0,0,0,0.6)",
             display: "flex",
-            justifyContent: "center",
+            justifyContent: isMobile ? "flex-start" : "center",
             alignItems: "center",
             zIndex: 9999,
-            padding: 12,
+            padding: isMobile ? "12px 12px 12px 16px" : 12,
           }}
         >
           <div
             style={{
               position: "relative",
-              width: "min(380px, 96vw)",
+              width: isMobile ? "min(360px, 88vw)" : "min(380px, 96vw)",
               background: "#111216",
               borderRadius: 12,
-              padding: "26px 22px",
+              padding: isMobile ? "18px 16px" : "26px 22px",
               display: "flex",
               flexDirection: "column",
-              gap: 14,
+              gap: isMobile ? 10 : 14,
               border: "1px solid rgba(255,255,255,0.12)",
             }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -1163,7 +1194,7 @@ export default function TopNav() {
 
             {!signupSuccess ? (
               <>
-                <div style={{ fontSize: 20, fontWeight: 600 }}>
+                <div style={{ fontSize: isMobile ? 17 : 20, fontWeight: 600 }}>
                   {signupStep === "verify" ? "Verify your email" : "Create account"}
                 </div>
 
@@ -1243,7 +1274,7 @@ export default function TopNav() {
                           }}
                           onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                           style={{
-                            width: "100%", height: 38, borderRadius: 8, padding: "0 36px 0 10px",
+                            width: "100%", height: isMobile ? 34 : 38, borderRadius: 8, padding: "0 36px 0 10px",
                             border: usernameStatus === "available" ? "1px solid #22c55e" : usernameStatus === "taken" || usernameStatus === "invalid" ? "1px solid #ef4444" : "1px solid rgba(255,255,255,0.2)",
                             background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
                           }}
@@ -1270,7 +1301,7 @@ export default function TopNav() {
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
-                      style={{ height: 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
+                      style={{ height: isMobile ? 34 : 38, borderRadius: 8, padding: "0 10px", border: "1px solid rgba(255,255,255,0.2)", background: "#0c0d11", color: "#fff", fontSize: 16 }}
                     />
                     {/* Password field + strength */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -1282,7 +1313,7 @@ export default function TopNav() {
                           onChange={(e) => setSignupPassword(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                           style={{
-                            width: "100%", height: 38, borderRadius: 8, padding: "0 38px 0 10px",
+                            width: "100%", height: isMobile ? 34 : 38, borderRadius: 8, padding: "0 38px 0 10px",
                             border: signupPassword.length > 0 && signupPassword.length < 6 ? "1px solid #ef4444" : "1px solid rgba(255,255,255,0.2)",
                             background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
                           }}
@@ -1346,7 +1377,7 @@ export default function TopNav() {
                           onChange={(e) => setSignupConfirmPassword(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
                           style={{
-                            width: "100%", height: 38, borderRadius: 8, padding: "0 38px 0 10px",
+                            width: "100%", height: isMobile ? 34 : 38, borderRadius: 8, padding: "0 38px 0 10px",
                             border: signupConfirmPassword.length > 0 ? (signupConfirmPassword === signupPassword ? "1px solid #22c55e" : "1px solid #ef4444") : "1px solid rgba(255,255,255,0.2)",
                             background: "#0c0d11", color: "#fff", fontSize: 16, boxSizing: "border-box",
                           }}
@@ -1377,9 +1408,9 @@ export default function TopNav() {
                       onClick={handleSendCode}
                       disabled={signupLoading}
                       style={{
-                        height: 40, borderRadius: 8, border: "none",
+                        height: isMobile ? 36 : 40, borderRadius: 8, border: "none",
                         background: signupLoading ? "rgba(55,65,81,0.8)" : "#e63946",
-                        color: "#fff", fontSize: 15, fontWeight: 600,
+                        color: "#fff", fontSize: isMobile ? 14 : 15, fontWeight: 600,
                         cursor: signupLoading ? "not-allowed" : "pointer",
                       }}
                     >
@@ -1400,7 +1431,7 @@ export default function TopNav() {
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  minHeight: 260,
+                  minHeight: isMobile ? 180 : 260,
                   gap: 14,
                 }}
               >
@@ -1439,6 +1470,79 @@ export default function TopNav() {
         </div>
       )}
 
+      {/* Mobile search overlay */}
+      {showMobileSearch && (
+        <div
+          style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5000, background: "#030712" }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setShowMobileSearch(false); setMobileSearchText(""); setMobileSearchResults([]); } }}
+        >
+          {/* Search bar row */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+            <div style={{ flex: 1, position: "relative" }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                ref={mobileSearchRef}
+                type="text"
+                placeholder="Search a title…"
+                value={mobileSearchText}
+                onChange={async (e) => {
+                  const val = e.target.value;
+                  setMobileSearchText(val);
+                  if (val.length < 2) { setMobileSearchResults([]); return; }
+                  const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&query=${encodeURIComponent(val)}`);
+                  const data = await res.json();
+                  const arr: SearchItem[] = (data.results || [])
+                    .filter((r: any) => r.poster_path)
+                    .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+                    .slice(0, 20)
+                    .map((r: any) => ({ id: r.id, title: r.title || r.name || "", img: "https://image.tmdb.org/t/p/w92" + r.poster_path, type: r.media_type }));
+                  setMobileSearchResults(arr);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && mobileSearchText.trim()) {
+                    setShowMobileSearch(false);
+                    router.push(`/search?q=${encodeURIComponent(mobileSearchText.trim())}`);
+                    setMobileSearchText(""); setMobileSearchResults([]);
+                  }
+                }}
+                style={{ width: "100%", height: 40, borderRadius: 10, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(255,255,255,0.06)", color: "#F9FAFB", fontSize: 16, padding: "0 12px 0 36px", outline: "none", boxSizing: "border-box" }}
+              />
+            </div>
+            <button
+              onClick={() => { setShowMobileSearch(false); setMobileSearchText(""); setMobileSearchResults([]); }}
+              style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", fontSize: 14, cursor: "pointer", padding: "4px 2px", whiteSpace: "nowrap" }}
+            >Cancel</button>
+          </div>
+
+          {/* Results list */}
+          <div style={{ overflowY: "auto", height: "calc(100vh - 62px)" }}>
+            {mobileSearchResults.length === 0 && mobileSearchText.length >= 2 && (
+              <div style={{ padding: "20px 16px", opacity: 0.4, fontSize: 14 }}>No results</div>
+            )}
+            {mobileSearchResults.map((r) => (
+              <div
+                key={`${r.type}-${r.id}`}
+                onClick={() => { setShowMobileSearch(false); setMobileSearchText(""); setMobileSearchResults([]); router.push(`/title/${r.type}/${r.id}`); }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)", cursor: "pointer" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.04)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                <div style={{ width: 36, height: 54, borderRadius: 6, overflow: "hidden", background: "#15171c", flexShrink: 0 }}>
+                  <img src={r.img} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</div>
+                  <div style={{ fontSize: 11, opacity: 0.4, marginTop: 2 }}>{r.type === "movie" ? "Movie" : "TV Series"}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {showLogin && (
         <div
           onMouseDown={() => {
@@ -1457,22 +1561,22 @@ export default function TopNav() {
             height: "100vh",
             background: "rgba(0,0,0,0.6)",
             display: "flex",
-            justifyContent: "center",
+            justifyContent: isMobile ? "flex-start" : "center",
             alignItems: "center",
             zIndex: 9999,
-            padding: 12,
+            padding: isMobile ? "12px 12px 12px 16px" : 12,
           }}
         >
           <div
             style={{
               position: "relative",
-              width: "min(380px, 96vw)",
+              width: isMobile ? "min(360px, 88vw)" : "min(380px, 96vw)",
               background: "#111216",
               borderRadius: 12,
-              padding: "26px 22px",
+              padding: isMobile ? "18px 16px" : "26px 22px",
               display: "flex",
               flexDirection: "column",
-              gap: 14,
+              gap: isMobile ? 10 : 14,
               border: "1px solid rgba(255,255,255,0.12)",
             }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -1500,7 +1604,7 @@ export default function TopNav() {
               <>
                 {showForgot ? (
                   <>
-                    <div style={{ fontSize: 20, fontWeight: 600 }}>Forgot Password</div>
+                    <div style={{ fontSize: isMobile ? 17 : 20, fontWeight: 600 }}>Forgot Password</div>
                     {forgotStatus === "sent" ? (
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "12px 0" }}>
                         <div style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(74,222,128,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1523,7 +1627,7 @@ export default function TopNav() {
                           onChange={(e) => setForgotEmail(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleForgot()}
                           style={{
-                            height: 38,
+                            height: isMobile ? 34 : 38,
                             borderRadius: 8,
                             padding: "0 10px",
                             border: "1px solid rgba(255,255,255,0.2)",
@@ -1539,12 +1643,12 @@ export default function TopNav() {
                           onClick={handleForgot}
                           disabled={forgotStatus === "loading"}
                           style={{
-                            height: 40,
+                            height: isMobile ? 36 : 40,
                             borderRadius: 8,
                             border: "none",
                             background: "#e63946",
                             color: "#fff",
-                            fontSize: 15,
+                            fontSize: isMobile ? 14 : 15,
                             fontWeight: 600,
                             cursor: forgotStatus === "loading" ? "not-allowed" : "pointer",
                             opacity: forgotStatus === "loading" ? 0.7 : 1,
@@ -1565,7 +1669,7 @@ export default function TopNav() {
                   </>
                 ) : (
                 <>
-                <div style={{ fontSize: 20, fontWeight: 600 }}>Log in</div>
+                <div style={{ fontSize: isMobile ? 17 : 20, fontWeight: 600 }}>Log in</div>
 
                 <input
                   placeholder="Email or username"
@@ -1573,7 +1677,7 @@ export default function TopNav() {
                   onChange={(e) => setLoginEmail(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   style={{
-                    height: 38,
+                    height: isMobile ? 34 : 38,
                     borderRadius: 8,
                     padding: "0 10px",
                     border: "1px solid rgba(255,255,255,0.2)",
@@ -1590,7 +1694,7 @@ export default function TopNav() {
                     onChange={(e) => setLoginPassword(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     style={{
-                      width: "100%", height: 38,
+                      width: "100%", height: isMobile ? 34 : 38,
                       borderRadius: 8,
                       padding: "0 38px 0 10px",
                       border: "1px solid rgba(255,255,255,0.2)",
@@ -1616,12 +1720,12 @@ export default function TopNav() {
                 <button
                   onClick={handleLogin}
                   style={{
-                    height: 40,
+                    height: isMobile ? 36 : 40,
                     borderRadius: 8,
                     border: "none",
                     background: "#e63946",
                     color: "#fff",
-                    fontSize: 15,
+                    fontSize: isMobile ? 14 : 15,
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
@@ -1685,7 +1789,7 @@ export default function TopNav() {
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  minHeight: 260,
+                  minHeight: isMobile ? 180 : 260,
                   gap: 16,
                 }}
               >

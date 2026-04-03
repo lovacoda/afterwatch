@@ -121,7 +121,9 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - `viewport` meta: `maximumScale: 1, userScalable: false` (in `layout.tsx`)
 - `globals.css`: `input, textarea, select { font-size: max(16px, 1em) !important }` — prevents iOS auto-zoom
 - All inputs/textareas have `fontSize: 16` inline as well
-- Title page layout fix: `.title-width-container` had `marginLeft: 12%` + `width: 95%` on mobile = 107% overflow causing iOS shrink-to-fit. Fixed via media query resetting `margin-left: auto; margin-right: auto`
+- Title page layout fix: on mobile `width: 95%` + `margin: auto` (previously overflowed with `marginLeft: 12%`)
+- Title page sidebar (poster + episodes panel) + TV episodes panel: `width: 100%` on mobile, stacked column layout
+- CommentCard reply indent: `marginLeft: 52` → `24` on mobile (receives `isMobile` prop from title page)
 
 ### Forgot Password Flow
 - TopNav login modal'da "Forgot password?" linki → modal içinde forgot view açılır (ayrı sayfa değil)
@@ -150,6 +152,8 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 ### TopNav Search
 - Arrow key navigation: `handleKeyDown` → `highlightIndex` state
 - `dropdownRef` ile highlighted item otomatik `scrollIntoView({ block: "nearest" })`
+- **Desktop**: 240px wide search bar in nav, dropdown results
+- **Mobile**: search icon only in nav; tapping opens full-screen overlay (`position: fixed`, `zIndex: 5000`, `background: #030712`) with inline TMDB fetch + vertical list results + Cancel button. Does NOT navigate to `/search` page.
 
 ### Known Issues / TODOs
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
@@ -159,12 +163,13 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - **Never commit without user explicitly asking.** Always wait for "commit at" instruction.
 
 ### TopNav
-- Nav links: **My List** (left), **Discover** (right)
+- Nav links: **My List** (left), **Discover** (right) — desktop shows text; **mobile shows icon-only** (bookmark SVG / compass SVG) to save space
 - Slogan "JUST COMMENT, NOTHING MORE..." centered in nav (desktop only)
 - Search bar: 240px wide, SVG magnifier icon, dropdown same width as input, results sorted by popularity
 - Bell icon for notifications — polls `/api/notifications` every 15 seconds
 - Avatar crop rendered via `afterwatch_avatarCrop_{username}` localStorage key
 - Profile dropdown: pfp + username header is clickable (navigates to `/user/[username]`)
+- Auth buttons (Login/Sign up): smaller padding + height on mobile to prevent nav overflow
 
 ### Profile Page (`/user/[username]`) — unified
 - `/profile` redirects to `/user/[username]` for the logged-in user
@@ -211,6 +216,11 @@ All pages are mobile-responsive with breakpoint at 900px (`isMobile` state via `
 - Font sizes, paddings, grid columns scale down on mobile
 - Home page search button shows icon-only on mobile
 - TopNav height: 70px desktop / 56px mobile (used in `calc(100vh - Xpx)` for page min-heights)
+- TopNav mobile: icon-only nav links, smaller auth buttons, search opens full-screen overlay
+- Login/signup modal on mobile: `width: min(360px, 88vw)`, reduced padding/gap/input heights, `justifyContent: flex-start` to align left
+- Title page: `flexDirection: column` on mobile, sidebar stacks below poster, `width: 95%` centered
+- Leaderboard + reset-password: `isMobile` state added, nav height used in minHeight calc
+- Search page (`/search`): vertical list layout (not card grid), search input always visible with debounced URL update
 
 ## Local PostgreSQL Setup (Windows)
 
