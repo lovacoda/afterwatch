@@ -171,6 +171,11 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - Profile dropdown: pfp + username header is clickable (navigates to `/user/[username]`)
 - Auth buttons (Login/Sign up): smaller padding + height on mobile to prevent nav overflow
 
+### Profile Page User Search (mobile)
+- Desktop: `position: fixed` search bar at top right (`top: 84, right: 192, width: 220`)
+- Mobile: magnifying glass icon button (right-aligned, top of content). Tap → expands to 200px input, auto-focused. `onBlur` with empty query → collapses back to icon. Result tap uses `onMouseDown` to fire before `onBlur`.
+- State: `showMobileUserSearch` + `mobileUserSearchInputRef`
+
 ### Profile Page (`/user/[username]`) — unified
 - `/profile` redirects to `/user/[username]` for the logged-in user
 - `isOwn = authUser.username === username` — same page, two modes

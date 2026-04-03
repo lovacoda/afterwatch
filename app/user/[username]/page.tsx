@@ -91,6 +91,8 @@ export default function UserProfilePage() {
   const [userResults, setUserResults] = useState<{ username: string; avatarUrl: string | null }[]>([]);
   const [userSearching, setUserSearching] = useState(false);
   const userSearchRef = useRef<HTMLDivElement | null>(null);
+  const [showMobileUserSearch, setShowMobileUserSearch] = useState(false);
+  const mobileUserSearchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Favorites
   const [favorites, setFavorites] = useState<FavoriteTitle[]>([]);
@@ -334,66 +336,6 @@ export default function UserProfilePage() {
         overflowX: "hidden",
       }}
     >
-      {/* User search — fixed top right */}
-      {!isMobile && (
-        <div ref={userSearchRef} style={{ position: "fixed", top: 84, right: 192, width: 220, zIndex: 100 }}>
-          <div style={{ position: "relative" }}>
-            <svg
-              width="15" height="15" viewBox="0 0 24 24" fill="none"
-              stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-              style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
-            >
-              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search users…"
-              value={userQuery}
-              onChange={(e) => setUserQuery(e.target.value)}
-              style={{
-                width: "100%", boxSizing: "border-box",
-                height: 36, background: "#101114",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: 10, padding: "0 12px 0 34px",
-                color: "#f3f4f6", fontSize: 13, outline: "none",
-              }}
-            />
-            {userSearching && (
-              <div style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.4, fontSize: 12 }}>…</div>
-            )}
-          </div>
-          {userResults.length > 0 && (
-            <div style={{
-              position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
-              background: "rgba(10,12,18,0.97)", border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 10, overflow: "hidden",
-            }}>
-              {userResults.map((u) => (
-                <div
-                  key={u.username}
-                  onClick={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); }}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 10,
-                    padding: "9px 12px", cursor: "pointer",
-                    borderBottom: "1px solid rgba(255,255,255,0.05)",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                >
-                  <div style={{
-                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                    background: "rgba(255,255,255,0.1)",
-                    backgroundImage: u.avatarUrl ? `url(${u.avatarUrl})` : undefined,
-                    backgroundSize: "cover", backgroundPosition: "center",
-                  }} />
-                  <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       <style>{`
         .profile-avatar-wrap:hover .avatar-change-hint { opacity: 1; }
         .avatar-change-hint { transition: opacity 140ms ease-out; }
@@ -405,6 +347,142 @@ export default function UserProfilePage() {
       `}</style>
 
       <div style={{ width: "100%", maxWidth: 640 }}>
+
+        {/* User search */}
+        {isMobile ? (
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+            {showMobileUserSearch ? (
+              <div ref={userSearchRef} style={{ position: "relative", width: 200 }}>
+                <svg
+                  width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+                >
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  ref={mobileUserSearchInputRef}
+                  type="text"
+                  placeholder="Search profiles…"
+                  value={userQuery}
+                  onChange={(e) => setUserQuery(e.target.value)}
+                  onBlur={() => {
+                    if (!userQuery) { setShowMobileUserSearch(false); setUserResults([]); }
+                  }}
+                  style={{
+                    width: "100%", boxSizing: "border-box",
+                    height: 32, background: "#101114",
+                    border: "1px solid rgba(255,255,255,0.15)",
+                    borderRadius: 10, padding: "0 12px 0 32px",
+                    color: "#f3f4f6", fontSize: 13, outline: "none",
+                  }}
+                />
+                {userSearching && (
+                  <div style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.4, fontSize: 12 }}>…</div>
+                )}
+                {userResults.length > 0 && (
+                  <div style={{
+                    position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
+                    background: "rgba(10,12,18,0.97)", border: "1px solid rgba(255,255,255,0.1)",
+                    borderRadius: 10, overflow: "hidden", zIndex: 200,
+                  }}>
+                    {userResults.map((u) => (
+                      <div
+                        key={u.username}
+                        onMouseDown={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); setShowMobileUserSearch(false); }}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 10,
+                          padding: "9px 12px", cursor: "pointer",
+                          borderBottom: "1px solid rgba(255,255,255,0.05)",
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                      >
+                        <div style={{
+                          width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                          background: "rgba(255,255,255,0.1)",
+                          backgroundImage: u.avatarUrl ? `url(${u.avatarUrl})` : undefined,
+                          backgroundSize: "cover", backgroundPosition: "center",
+                        }} />
+                        <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                onClick={() => { setShowMobileUserSearch(true); setTimeout(() => mobileUserSearchInputRef.current?.focus(), 50); }}
+                style={{
+                  background: "none", border: "none", cursor: "pointer",
+                  padding: 6, color: "rgba(255,255,255,0.5)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div ref={userSearchRef} style={{ position: "fixed", top: 84, right: 192, width: 220, zIndex: 100 }}>
+            <div style={{ position: "relative" }}>
+              <svg
+                width="15" height="15" viewBox="0 0 24 24" fill="none"
+                stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}
+              >
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search users…"
+                value={userQuery}
+                onChange={(e) => setUserQuery(e.target.value)}
+                style={{
+                  width: "100%", boxSizing: "border-box",
+                  height: 36, background: "#101114",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 10, padding: "0 12px 0 34px",
+                  color: "#f3f4f6", fontSize: 13, outline: "none",
+                }}
+              />
+              {userSearching && (
+                <div style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", opacity: 0.4, fontSize: 12 }}>…</div>
+              )}
+            </div>
+            {userResults.length > 0 && (
+              <div style={{
+                position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0,
+                background: "rgba(10,12,18,0.97)", border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 10, overflow: "hidden",
+              }}>
+                {userResults.map((u) => (
+                  <div
+                    key={u.username}
+                    onClick={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); }}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 10,
+                      padding: "9px 12px", cursor: "pointer",
+                      borderBottom: "1px solid rgba(255,255,255,0.05)",
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <div style={{
+                      width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                      background: "rgba(255,255,255,0.1)",
+                      backgroundImage: u.avatarUrl ? `url(${u.avatarUrl})` : undefined,
+                      backgroundSize: "cover", backgroundPosition: "center",
+                    }} />
+                    <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Back button */}
         {!isOwn && (
