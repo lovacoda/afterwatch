@@ -1,7 +1,7 @@
 // app/discover/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../AuthContext";
@@ -226,7 +226,7 @@ function SectionGrid({
   );
 }
 
-export default function DiscoverPage() {
+function DiscoverPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -910,5 +910,13 @@ export default function DiscoverPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function DiscoverPage() {
+  return (
+    <Suspense>
+      <DiscoverPageInner />
+    </Suspense>
   );
 }

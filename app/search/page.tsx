@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 
 type SearchResult = {
   id: number;
@@ -14,7 +14,7 @@ type SearchResult = {
   vote_count?: number;
 };
 
-export default function SearchPage() {
+function SearchPageInner() {
   const params = useSearchParams();
   const router = useRouter();
   const qParam = params.get("q") || "";
@@ -196,5 +196,13 @@ export default function SearchPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense>
+      <SearchPageInner />
+    </Suspense>
   );
 }
