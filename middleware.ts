@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// Routes that require authentication — token presence check only (full DB
-// validation still happens inside each route via getUserFromRequest)
 const PROTECTED_PREFIXES = [
   "/api/comments",
   "/api/likes",
@@ -13,7 +11,7 @@ const PROTECTED_PREFIXES = [
   "/api/notifications",
 ];
 
-export function proxy(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
