@@ -929,12 +929,7 @@ export default function TopNav() {
                   flexShrink: 0,
                 }}
               >
-                <div style={{
-                  width: "100%", height: "100%",
-                  backgroundImage: `url(${profilePic})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }} />
+                <img src={profilePic} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
               </div>
               {!isMobile && (
                 <div
@@ -1009,12 +1004,7 @@ export default function TopNav() {
                       background: "#05060a",
                     }}
                   >
-                    <div style={{
-                      width: "100%", height: "100%",
-                      backgroundImage: `url(${profilePic})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                    }} />
+                    <img src={profilePic} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, color: "#f3f4f6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

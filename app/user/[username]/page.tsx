@@ -553,10 +553,10 @@ export default function UserProfilePage() {
                     width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: "50%",
                     overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)",
                     backgroundColor: "#111827",
-                    backgroundImage: `url(${avatarSrc})`,
-                    backgroundSize: "cover", backgroundPosition: "center",
                   }}
-                />
+                >
+                  <img src={avatarSrc} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
+                </div>
                 {isOwn && (
                   <div
                     className="avatar-change-hint"
@@ -831,9 +831,9 @@ export default function UserProfilePage() {
             width: 280, height: 280, borderRadius: "50%", overflow: "hidden",
             border: "3px solid rgba(255,255,255,0.18)",
             backgroundColor: "#111827",
-            backgroundImage: `url(${avatarSrc})`,
-            backgroundSize: "cover", backgroundPosition: "center",
-          }} />
+          }}>
+            <img src={avatarSrc} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
+          </div>
         </div>
       )}
 
@@ -857,9 +857,9 @@ export default function UserProfilePage() {
               width: 200, height: 200, borderRadius: "50%", overflow: "hidden",
               border: "2px solid rgba(255,255,255,0.15)",
               backgroundColor: "#111827",
-              backgroundImage: `url(${avatarSrc})`,
-              backgroundSize: "cover", backgroundPosition: "center",
-            }} />
+            }}>
+              <img src={avatarSrc} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
+            </div>
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
               {[
                 { label: "Upload new photo", icon: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12", onClick: () => { setShowPhotoOptions(false); fileInputRef.current?.click(); }, color: "#E5E7EB" },

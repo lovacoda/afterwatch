@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import type React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -20,12 +21,9 @@ type Commenter = {
 function renderAvatar(avatarUrl: string | null, size: number) {
   const src = avatarUrl || "/default_pp.png";
   return (
-    <div style={{
-      width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
-      backgroundColor: "#111827",
-      backgroundImage: `url(${src})`,
-      backgroundSize: "cover", backgroundPosition: "center",
-    }} />
+    <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0, backgroundColor: "#111827" }}>
+      <img src={src} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
+    </div>
   );
 }
 
@@ -80,6 +78,8 @@ export default function Home() {
   const router = useRouter();
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
+  const [highlightIndex, setHighlightIndex] = useState(-1);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [commenters, setCommenters] = useState<Commenter[]>([]);
 
@@ -108,8 +108,15 @@ export default function Home() {
     };
   }, [isMobile]);
 
+  useEffect(() => {
+    if (highlightIndex < 0 || !dropdownRef.current) return;
+    const item = dropdownRef.current.children[highlightIndex] as HTMLElement | undefined;
+    item?.scrollIntoView({ block: "nearest" });
+  }, [highlightIndex]);
+
   async function handleSearch(q: string) {
     setSearchText(q);
+    setHighlightIndex(-1);
     if (q.length < 2) { setSearchResults([]); return; }
     const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&query=${q}`);
     const data = await res.json();
@@ -124,7 +131,33 @@ export default function Home() {
     const q = searchText.trim();
     if (!q) return;
     setSearchResults([]);
+    setHighlightIndex(-1);
     router.push(`/search?q=${encodeURIComponent(q)}`);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      if (searchResults.length === 0) return;
+      e.preventDefault();
+      setHighlightIndex((prev) => (prev + 1 >= searchResults.length ? 0 : prev + 1));
+    } else if (e.key === "ArrowUp") {
+      if (searchResults.length === 0) return;
+      e.preventDefault();
+      setHighlightIndex((prev) => (prev <= 0 ? searchResults.length - 1 : prev - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (highlightIndex >= 0 && highlightIndex < searchResults.length) {
+        const item = searchResults[highlightIndex];
+        router.push(`/title/${item.type}/${item.id}`);
+        setSearchResults([]);
+        setHighlightIndex(-1);
+      } else {
+        handleSubmit();
+      }
+    } else if (e.key === "Escape") {
+      setSearchResults([]);
+      setHighlightIndex(-1);
+    }
   }
 
   return (
@@ -169,7 +202,7 @@ export default function Home() {
               placeholder={isMobile ? "Search a title…" : "Type a title…  (e.g. Breaking Bad, Arcane, Interstellar)"}
               value={searchText}
               onChange={(e) => handleSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); else if (e.key === "Escape") setSearchResults([]); }}
+              onKeyDown={handleKeyDown}
               onFocus={() => { if (searchText.trim().length >= 2) handleSearch(searchText); }}
               style={{ flex: 1, height: "100%", border: "none", outline: "none", background: "transparent", color: "#F9FAFB", fontSize: isMobile ? 14 : 16, paddingRight: 8 }}
             />
@@ -190,9 +223,9 @@ export default function Home() {
             </button>
 
             {searchResults.length > 0 && (
-              <div className="search-dropdown home-search-dropdown" style={{ position: "absolute", top: isMobile ? 58 : 76, left: 0, right: 0, margin: "auto", width: "100%", maxHeight: 350, overflowY: "auto", background: "#0d0e12", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, padding: "6px 0", zIndex: 3000 }}>
+              <div ref={dropdownRef} className="search-dropdown home-search-dropdown" style={{ position: "absolute", top: isMobile ? 58 : 76, left: 0, right: 0, margin: "auto", width: "100%", maxHeight: 350, overflowY: "auto", background: "#0d0e12", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, padding: "6px 0", zIndex: 3000 }}>
                 {searchResults.map((r, i) => (
-                  <Link key={i} href={`/title/${r.type}/${r.id}`} onClick={() => setSearchResults([])} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 18px", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.08)", textDecoration: "none", color: "inherit" }}>
+                  <Link key={i} href={`/title/${r.type}/${r.id}`} onClick={() => { setSearchResults([]); setHighlightIndex(-1); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 18px", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.08)", textDecoration: "none", color: "inherit", backgroundColor: i === highlightIndex ? "#1b1f2b" : "transparent" }}>
                     <div style={{ width: 38, height: 54, background: "#15171c", borderRadius: 6, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <img src={r.img} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     </div>

@@ -13,12 +13,9 @@ type Commenter = {
 function Avatar({ avatarUrl, size }: { avatarUrl: string | null; username: string; size: number }) {
   const src = avatarUrl || "/default_pp.png";
   return (
-    <div style={{
-      width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
-      backgroundColor: "#111827",
-      backgroundImage: `url(${src})`,
-      backgroundSize: "cover", backgroundPosition: "center",
-    }} />
+    <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0, backgroundColor: "#111827" }}>
+      <img src={src} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
+    </div>
   );
 }
 
