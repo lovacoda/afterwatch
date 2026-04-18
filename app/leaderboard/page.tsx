@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const CROP_SIZE = 260;
-
 type Commenter = {
   rank: number;
   username: string;
@@ -12,28 +10,15 @@ type Commenter = {
   commentCount: number;
 };
 
-function Avatar({ avatarUrl, username, size }: { avatarUrl: string | null; username: string; size: number }) {
+function Avatar({ avatarUrl, size }: { avatarUrl: string | null; username: string; size: number }) {
   const src = avatarUrl || "/default_pp.png";
-  let crop: { scale: number; x: number; y: number } | null = null;
-  try {
-    const stored = localStorage.getItem(`afterwatch_avatarCrop_${username}`);
-    if (stored) crop = JSON.parse(stored);
-  } catch {}
-
   return (
-    <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0, background: "#111827", position: "relative" }}>
-      <div style={{
-        position: "absolute", top: "50%", left: "50%",
-        width: CROP_SIZE, height: CROP_SIZE,
-        borderRadius: "50%", overflow: "hidden",
-        transform: `translate(-50%, -50%) scale(${size / CROP_SIZE})`,
-        transformOrigin: "center center",
-        backgroundImage: `url(${src})`,
-        backgroundRepeat: "no-repeat",
-        backgroundSize: crop ? `${crop.scale * 100}% auto` : "cover",
-        backgroundPosition: crop ? `${crop.x}px ${crop.y}px` : "center",
-      }} />
-    </div>
+    <div style={{
+      width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
+      backgroundColor: "#111827",
+      backgroundImage: `url(${src})`,
+      backgroundSize: "cover", backgroundPosition: "center",
+    }} />
   );
 }
 

@@ -2,11 +2,8 @@
 
 import React from "react";
 
-const CROP_SIZE = 260;
 const COMMENT_AVATAR_SIZE = 42;
 const REPLY_AVATAR_SIZE = 38;
-
-type AvatarCrop = { scale: number; x: number; y: number };
 
 type CommentUser = { username: string; avatarUrl?: string };
 
@@ -25,7 +22,6 @@ type CurrentUser = { username: string; avatarUrl?: string };
 export type CommentCardProps = {
   comment: Comment;
   me: CurrentUser | null;
-  avatarCropMap: { [username: string]: AvatarCrop };
 
   // Pre-computed per-card booleans — cheap to compare, prevent unnecessary re-renders
   isLiked: boolean;
@@ -101,27 +97,18 @@ function formatDate(iso: string) {
 }
 
 function renderAvatar(
-  avatarCropMap: { [username: string]: AvatarCrop },
-  username?: string,
+  _username?: string,
   avatarUrl?: string,
   size: number = COMMENT_AVATAR_SIZE
 ) {
   const src = avatarUrl || "/default_pp.svg";
-  const defaultCrop: AvatarCrop = { scale: 1.2, x: (CROP_SIZE - CROP_SIZE * 1.2) / 2, y: (CROP_SIZE - CROP_SIZE * 1.2) / 2 };
-  const crop = (username ? avatarCropMap[username] : undefined) ?? defaultCrop;
   return (
-    <div style={{ width: size, height: size, borderRadius: "50%", background: "#272727", position: "relative", overflow: "hidden", flexShrink: 0 }}>
-      <div style={{
-        position: "absolute", top: "50%", left: "50%",
-        width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden",
-        transform: `translate(-50%, -50%) scale(${size / CROP_SIZE})`,
-        transformOrigin: "center center",
-        backgroundImage: `url(${src})`,
-        backgroundRepeat: "no-repeat",
-        backgroundSize: `${crop.scale * 100}% auto`,
-        backgroundPosition: `${crop.x}px ${crop.y}px`,
-      }} />
-    </div>
+    <div style={{
+      width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
+      backgroundColor: "#272727",
+      backgroundImage: `url(${src})`,
+      backgroundSize: "cover", backgroundPosition: "center",
+    }} />
   );
 }
 
@@ -129,7 +116,6 @@ function CommentCardInner(props: CommentCardProps) {
   const {
     comment: c,
     me,
-    avatarCropMap,
     isLiked, isHidden, isMenuOpen, isEditingThis, isReplyOpen,
     editText, replyText, replyAnchorId, replyInputRef,
     likedMap, hiddenComments, reportedComments,
@@ -201,7 +187,7 @@ function CommentCardInner(props: CommentCardProps) {
             pointerEvents: isHidden ? "none" : "auto",
           }}
         >
-          {renderAvatar(avatarCropMap, c.user?.username, avatarUrlForComment, COMMENT_AVATAR_SIZE)}
+          {renderAvatar(c.user?.username, avatarUrlForComment, COMMENT_AVATAR_SIZE)}
 
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4, position: "relative" }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -297,7 +283,7 @@ function CommentCardInner(props: CommentCardProps) {
             {/* Root reply input */}
             {isReplyOpen && replyAnchorId === null && (
               <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-                {renderAvatar(avatarCropMap, me?.username, me?.avatarUrl, REPLY_AVATAR_SIZE)}
+                {renderAvatar(me?.username, me?.avatarUrl, REPLY_AVATAR_SIZE)}
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
                   <input
                     ref={replyInputRef}
@@ -343,7 +329,7 @@ function CommentCardInner(props: CommentCardProps) {
                 <div style={{ paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
                   <div style={{ position: "relative" }}>
                     <div style={{ display: "flex", alignItems: "flex-start", gap: 10, filter: isHiddenReply ? "blur(5px)" : "none", opacity: isHiddenReply ? 0.22 : 1, pointerEvents: isHiddenReply ? "none" : "auto" }}>
-                      {renderAvatar(avatarCropMap, r.user?.username, avatarUrlForReply, REPLY_AVATAR_SIZE)}
+                      {renderAvatar(r.user?.username, avatarUrlForReply, REPLY_AVATAR_SIZE)}
 
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, position: "relative" }}>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -436,7 +422,7 @@ function CommentCardInner(props: CommentCardProps) {
                         {/* Reply-to-reply input */}
                         {isReplyOpen && replyAnchorId === r.id && (
                           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                            {renderAvatar(avatarCropMap, me?.username, me?.avatarUrl, REPLY_AVATAR_SIZE)}
+                            {renderAvatar(me?.username, me?.avatarUrl, REPLY_AVATAR_SIZE)}
                             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
                               <input
                                 ref={replyInputRef}

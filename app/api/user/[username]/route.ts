@@ -14,6 +14,7 @@ export async function GET(
       id: true,
       username: true,
       avatarUrl: true,
+      bio: true,
       createdAt: true,
       _count: { select: { comments: true } },
     },
@@ -32,6 +33,7 @@ export async function GET(
     user: {
       username: userRaw.username,
       avatarUrl: userRaw.avatarUrl ?? null,
+      bio: userRaw.bio ?? null,
       createdAt: userRaw.createdAt,
       commentCount: userRaw._count.comments,
       likeCount,

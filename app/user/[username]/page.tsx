@@ -5,11 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/app/AuthContext";
 
 const AVATAR_SIZE = 96;
-const CROP_SIZE = 260;
+const CROP_SIZE = 260; // used only in crop modal preview
 
 type ProfileUser = {
   username: string;
   avatarUrl?: string | null;
+  bio?: string | null;
   createdAt: string;
   commentCount: number;
   likeCount: number;
@@ -30,16 +31,6 @@ type TmdbSearchResult = {
   name?: string;
   poster_path?: string | null;
 };
-
-function getAvatarCrop(username: string) {
-  try {
-    const raw = localStorage.getItem(`afterwatch_avatarCrop_${username}`);
-    if (!raw) return null;
-    return JSON.parse(raw) as { scale: number; x: number; y: number };
-  } catch {
-    return null;
-  }
-}
 
 function clampCrop(x: number, y: number, scale: number) {
   const min = CROP_SIZE * (1 - scale);
@@ -63,10 +54,6 @@ export default function UserProfilePage() {
   const [notFound, setNotFound] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Avatar crop (display)
-  const [avatarScale, setAvatarScale] = useState(1.2);
-  const [avatarOffsetX, setAvatarOffsetX] = useState(0);
-  const [avatarOffsetY, setAvatarOffsetY] = useState(0);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   // Lightbox (others' profiles)
@@ -84,6 +71,7 @@ export default function UserProfilePage() {
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null);
   const [cropSaved, setCropSaved] = useState(false);
+  const [cropSaving, setCropSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // User search
@@ -93,6 +81,12 @@ export default function UserProfilePage() {
   const userSearchRef = useRef<HTMLDivElement | null>(null);
   const [showMobileUserSearch, setShowMobileUserSearch] = useState(false);
   const mobileUserSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Bio
+  const [bioEditing, setBioEditing] = useState(false);
+  const [bioValue, setBioValue] = useState("");
+  const [bioSaving, setBioSaving] = useState(false);
+  const bioInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Favorites
   const [favorites, setFavorites] = useState<FavoriteTitle[]>([]);
@@ -113,27 +107,17 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (!username) return;
 
-    const crop = getAvatarCrop(username);
-    if (crop) {
-      setAvatarScale(crop.scale);
-      setAvatarOffsetX(crop.x);
-      setAvatarOffsetY(crop.y);
-      setCropScale(crop.scale);
-      setCropX(crop.x);
-      setCropY(crop.y);
-    } else {
-      const c = (CROP_SIZE - CROP_SIZE * 1.2) / 2;
-      setAvatarOffsetX(c);
-      setAvatarOffsetY(c);
-      setCropX(c);
-      setCropY(c);
-    }
+    const c = (CROP_SIZE - CROP_SIZE * 1.2) / 2;
+    setCropX(c);
+    setCropY(c);
 
     fetch(`/api/user/${encodeURIComponent(username)}`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.ok) setUser(data.user);
-        else setNotFound(true);
+        if (data.ok) {
+          setUser(data.user);
+          setBioValue(data.user.bio ?? "");
+        } else setNotFound(true);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
@@ -210,20 +194,6 @@ export default function UserProfilePage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [userQuery]);
 
-  // Avatar crop changed event listener (for TopNav sync)
-  useEffect(() => {
-    function onCropChanged() {
-      const crop = getAvatarCrop(username);
-      if (crop) {
-        setAvatarScale(crop.scale);
-        setAvatarOffsetX(crop.x);
-        setAvatarOffsetY(crop.y);
-      }
-    }
-    window.addEventListener("afterwatch_avatarCrop_changed", onCropChanged);
-    return () => window.removeEventListener("afterwatch_avatarCrop_changed", onCropChanged);
-  }, [username]);
-
   const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.png";
   const memberSince = user
     ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
@@ -241,8 +211,7 @@ export default function UserProfilePage() {
     await fetch("/api/profile/avatar", { method: "DELETE", credentials: "include" });
     setAvatarPreview(null);
     setUser((p) => p ? { ...p, avatarUrl: null } : p);
-    try { window.localStorage.removeItem(`afterwatch_avatarCrop_${username}`); } catch {}
-    try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
+    window.dispatchEvent(new CustomEvent("afterwatch_avatar_changed", { detail: { avatarUrl: null } }));
   }
 
   const handleNewAvatarSelected = (file: File | undefined | null) => {
@@ -273,27 +242,79 @@ export default function UserProfilePage() {
   };
 
   async function handleCropSave() {
-    const payload = { scale: cropScale, x: cropX, y: cropY };
-    try { window.localStorage.setItem(`afterwatch_avatarCrop_${username}`, JSON.stringify(payload)); } catch {}
+    if (!avatarFile) return;
+    setCropSaving(true);
 
-    if (!avatarFile) {
-      setAvatarScale(cropScale); setAvatarOffsetX(cropX); setAvatarOffsetY(cropY);
-      setCropSaved(true);
-      try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
-      return;
+    try {
+      const img = new window.Image();
+      const objectUrl = URL.createObjectURL(avatarFile);
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+
+      const OUTPUT = 400;
+      const canvas = document.createElement("canvas");
+      canvas.width = OUTPUT;
+      canvas.height = OUTPUT;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // The crop modal shows image at displayedWidth = CROP_SIZE * cropScale
+      // backgroundPosition (cropX, cropY) means image top-left is at (cropX,cropY) in element space
+      // → element top-left = (-cropX, -cropY) in displayed image space
+      const displayedWidth = CROP_SIZE * cropScale;
+      const displayScale = displayedWidth / img.naturalWidth;
+      const srcX = (-cropX) / displayScale;
+      const srcY = (-cropY) / displayScale;
+      const srcW = CROP_SIZE / displayScale;
+      const srcH = CROP_SIZE / displayScale;
+
+      ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, OUTPUT, OUTPUT);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.92)
+      );
+      if (!blob) return;
+
+      const formData = new FormData();
+      formData.append("file", blob, "avatar.jpg");
+      const res = await fetch("/api/profile/avatar", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (data.ok && data.avatarUrl) {
+        setAvatarPreview(data.avatarUrl);
+        setUser((p) => p ? { ...p, avatarUrl: data.avatarUrl } : p);
+        setShowCropModal(false);
+        setAvatarFile(null);
+        window.dispatchEvent(new CustomEvent("afterwatch_avatar_changed", { detail: { avatarUrl: data.avatarUrl } }));
+      }
+    } finally {
+      setCropSaving(false);
+      setCropSaved(false);
     }
+  }
 
-    const formData = new FormData();
-    formData.append("file", avatarFile);
-    const res = await fetch("/api/profile/avatar", { method: "POST", body: formData });
+  // Bio handlers
+  async function handleBioSave() {
+    setBioSaving(true);
+    const res = await fetch("/api/profile/bio", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ bio: bioValue }),
+    });
     const data = await res.json();
-    if (data.ok && data.avatarUrl) {
-      setAvatarPreview(data.avatarUrl);
-      setAvatarScale(cropScale); setAvatarOffsetX(cropX); setAvatarOffsetY(cropY);
-      setUser((p) => p ? { ...p, avatarUrl: data.avatarUrl } : p);
-      setCropSaved(true);
-      try { window.dispatchEvent(new Event("afterwatch_avatarCrop_changed")); } catch {}
+    if (data.ok) {
+      setUser((p) => p ? { ...p, bio: data.bio } : p);
+      setBioEditing(false);
     }
+    setBioSaving(false);
   }
 
   // Favorites handlers
@@ -426,7 +447,7 @@ export default function UserProfilePage() {
             )}
           </div>
         ) : (
-          <div ref={userSearchRef} style={{ position: "fixed", top: 84, right: 192, width: 220, zIndex: 100 }}>
+          <div ref={userSearchRef} style={{ position: "fixed", top: 84, right: 928, width: 154, zIndex: 100 }}>
             <div style={{ position: "relative" }}>
               <svg
                 width="15" height="15" viewBox="0 0 24 24" fill="none"
@@ -527,24 +548,11 @@ export default function UserProfilePage() {
                   style={{
                     width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: "50%",
                     overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)",
-                    background: "radial-gradient(circle at top, #111827, #020617)",
-                    position: "relative",
+                    backgroundColor: "#111827",
+                    backgroundImage: `url(${avatarSrc})`,
+                    backgroundSize: "cover", backgroundPosition: "center",
                   }}
-                >
-                  <div
-                    style={{
-                      position: "absolute", top: "50%", left: "50%",
-                      width: CROP_SIZE, height: CROP_SIZE,
-                      borderRadius: "50%", overflow: "hidden",
-                      transform: `translate(-50%, -50%) scale(${AVATAR_SIZE / CROP_SIZE})`,
-                      transformOrigin: "center center",
-                      backgroundImage: `url(${avatarSrc})`,
-                      backgroundRepeat: "no-repeat",
-                      backgroundSize: `${avatarScale * 100}% auto`,
-                      backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
-                    }}
-                  />
-                </div>
+                />
                 {isOwn && (
                   <div
                     className="avatar-change-hint"
@@ -596,6 +604,83 @@ export default function UserProfilePage() {
                 </div>
               ))}
             </div>
+
+            {/* Bio */}
+            {(isOwn || user.bio) && (
+              <div style={{ marginBottom: 28 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <span style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Bio</span>
+                  {isOwn && !bioEditing && (
+                    <button
+                      onClick={() => { setBioEditing(true); setTimeout(() => bioInputRef.current?.focus(), 50); }}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center" }}
+                      title="Edit bio"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                {bioEditing ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <textarea
+                      ref={bioInputRef}
+                      value={bioValue}
+                      onChange={(e) => setBioValue(e.target.value.slice(0, 160))}
+                      placeholder="Write something about yourself…"
+                      rows={3}
+                      style={{
+                        width: "100%", boxSizing: "border-box",
+                        padding: "10px 12px", borderRadius: 10,
+                        border: "1px solid rgba(255,255,255,0.15)",
+                        background: "rgba(255,255,255,0.04)",
+                        color: "#E5E7EB", fontSize: 14, outline: "none",
+                        resize: "none", lineHeight: 1.55,
+                        fontFamily: "inherit",
+                      }}
+                    />
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <button
+                        onClick={handleBioSave}
+                        disabled={bioSaving}
+                        style={{
+                          padding: "6px 18px", borderRadius: 999,
+                          border: "1px solid rgba(129,140,248,0.7)",
+                          background: "linear-gradient(135deg, rgba(79,70,229,0.85), rgba(59,130,246,0.85))",
+                          color: "#F9FAFB", fontSize: 13, fontWeight: 600, cursor: bioSaving ? "default" : "pointer",
+                          opacity: bioSaving ? 0.6 : 1,
+                        }}
+                      >
+                        {bioSaving ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        onClick={() => { setBioEditing(false); setBioValue(user.bio ?? ""); }}
+                        style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "rgba(255,255,255,0.5)", fontSize: 13, cursor: "pointer" }}
+                      >
+                        Cancel
+                      </button>
+                      <span style={{ marginLeft: "auto", fontSize: 12, color: bioValue.length > 140 ? (bioValue.length === 160 ? "#f87171" : "#fbbf24") : "rgba(255,255,255,0.3)" }}>
+                        {bioValue.length}/160
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    onClick={isOwn ? () => { setBioEditing(true); setTimeout(() => bioInputRef.current?.focus(), 50); } : undefined}
+                    style={{
+                      fontSize: 14, color: user.bio ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.25)",
+                      lineHeight: 1.6, cursor: isOwn ? "text" : "default",
+                      minHeight: isOwn ? 24 : undefined,
+                    }}
+                  >
+                    {user.bio || (isOwn ? "Add a bio…" : "")}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Favorites */}
             {(isOwn || favorites.length > 0) && (
@@ -740,20 +825,11 @@ export default function UserProfilePage() {
         >
           <div style={{
             width: 280, height: 280, borderRadius: "50%", overflow: "hidden",
-            border: "3px solid rgba(255,255,255,0.18)", position: "relative",
-            background: "radial-gradient(circle at top, #111827, #020617)",
-          }}>
-            <div style={{
-              position: "absolute", top: "50%", left: "50%",
-              width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden",
-              transform: `translate(-50%, -50%) scale(${280 / CROP_SIZE})`,
-              transformOrigin: "center center",
-              backgroundImage: `url(${avatarSrc})`,
-              backgroundRepeat: "no-repeat",
-              backgroundSize: `${avatarScale * 100}% auto`,
-              backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
-            }} />
-          </div>
+            border: "3px solid rgba(255,255,255,0.18)",
+            backgroundColor: "#111827",
+            backgroundImage: `url(${avatarSrc})`,
+            backgroundSize: "cover", backgroundPosition: "center",
+          }} />
         </div>
       )}
 
@@ -773,21 +849,15 @@ export default function UserProfilePage() {
               display: "flex", flexDirection: "column", alignItems: "center", gap: 20,
             }}
           >
-            <div style={{ width: 240, height: 240, borderRadius: "50%", overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)", background: "radial-gradient(circle at top, #111827, #020617)", position: "relative" }}>
-              <div style={{
-                position: "absolute", top: "50%", left: "50%",
-                width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden",
-                transform: `translate(-50%, -50%) scale(${240 / CROP_SIZE})`,
-                transformOrigin: "center center",
-                backgroundImage: `url(${avatarSrc})`,
-                backgroundRepeat: "no-repeat",
-                backgroundSize: `${avatarScale * 100}% auto`,
-                backgroundPosition: `${avatarOffsetX}px ${avatarOffsetY}px`,
-              }} />
-            </div>
+            <div style={{
+              width: 200, height: 200, borderRadius: "50%", overflow: "hidden",
+              border: "2px solid rgba(255,255,255,0.15)",
+              backgroundColor: "#111827",
+              backgroundImage: `url(${avatarSrc})`,
+              backgroundSize: "cover", backgroundPosition: "center",
+            }} />
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
               {[
-                { label: "Adjust photo", icon: "M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z", onClick: () => { setShowPhotoOptions(false); setShowCropModal(true); }, color: "#E5E7EB" },
                 { label: "Upload new photo", icon: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12", onClick: () => { setShowPhotoOptions(false); fileInputRef.current?.click(); }, color: "#E5E7EB" },
                 { label: "Remove photo", icon: "M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", onClick: handleRemovePhoto, color: "#f87171" },
               ].map((opt) => (
@@ -871,9 +941,9 @@ export default function UserProfilePage() {
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: 4 }}>
               <button
                 onClick={handleCropSave}
-                style={{ padding: "10px 36px", borderRadius: 999, border: "1px solid rgba(129,140,248,0.8)", background: "linear-gradient(135deg, rgba(79,70,229,0.9), rgba(59,130,246,0.9))", color: "#F9FAFB", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
-              >Save</button>
-              {cropSaved && <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>Saved!</div>}
+                disabled={cropSaving}
+                style={{ padding: "10px 36px", borderRadius: 999, border: "1px solid rgba(129,140,248,0.8)", background: "linear-gradient(135deg, rgba(79,70,229,0.9), rgba(59,130,246,0.9))", color: "#F9FAFB", fontSize: 14, fontWeight: 600, cursor: cropSaving ? "default" : "pointer", opacity: cropSaving ? 0.6 : 1 }}
+              >{cropSaving ? "Saving…" : "Save"}</button>
             </div>
           </div>
         </div>

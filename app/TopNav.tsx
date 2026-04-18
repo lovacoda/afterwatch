@@ -15,7 +15,6 @@ type SearchItem = {
 
 export default function TopNav() {
   const router = useRouter();
-  const [avatarCrop, setAvatarCrop] = useState<{ scale: number; x: number; y: number } | null>(null);
   const { user, setUser, loading } = useAuth();
 
   const userLoggedIn = !!user;
@@ -89,23 +88,6 @@ export default function TopNav() {
       window.removeEventListener("afterwatch_open_login", handleOpenLogin);
     };
   }, []);
-
-  useEffect(() => {
-    if (!user?.username) {
-      setAvatarCrop(null);
-      return;
-    }
-    try {
-      const stored = window.localStorage.getItem("afterwatch_avatarCrop_" + user.username);
-      if (stored) {
-        setAvatarCrop(JSON.parse(stored));
-      } else {
-        setAvatarCrop(null);
-      }
-    } catch {
-      setAvatarCrop(null);
-    }
-  }, [user?.username]);
 
   useEffect(() => {
     function handleClickOutside() {
@@ -272,7 +254,6 @@ export default function TopNav() {
     setNotifications([]);
     setUnreadCount(0);
     setSignupSuccess(false);
-    setAvatarCrop(null);
     window.location.reload();
   }
 
@@ -438,21 +419,13 @@ export default function TopNav() {
   }
 
   useEffect(() => {
-    function handleCropChange() {
-      if (!loggedUserName) return;
-      try {
-        const stored = window.localStorage.getItem("afterwatch_avatarCrop_" + loggedUserName);
-        if (stored) {
-          setAvatarCrop(JSON.parse(stored));
-        }
-      } catch {}
+    function handleAvatarChanged(e: Event) {
+      const url: string | null = (e as CustomEvent).detail?.avatarUrl ?? null;
+      if (user) setUser({ ...user, avatarUrl: url ?? undefined });
     }
-
-    window.addEventListener("afterwatch_avatarCrop_changed", handleCropChange);
-    return () => {
-      window.removeEventListener("afterwatch_avatarCrop_changed", handleCropChange);
-    };
-  }, [loggedUserName]);
+    window.addEventListener("afterwatch_avatar_changed", handleAvatarChanged);
+    return () => window.removeEventListener("afterwatch_avatar_changed", handleAvatarChanged);
+  }, [user, setUser]);
 
   const rootStyle: React.CSSProperties = {
     position: "sticky",
@@ -960,19 +933,10 @@ export default function TopNav() {
                 }}
               >
                 <div style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  width: 260,
-                  height: 260,
-                  borderRadius: "50%",
-                  overflow: "hidden",
-                  transform: `translate(-50%, -50%) scale(${32 / 260})`,
-                  transformOrigin: "center center",
+                  width: "100%", height: "100%",
                   backgroundImage: `url(${profilePic})`,
-                  backgroundRepeat: "no-repeat",
-                  backgroundSize: avatarCrop ? `${avatarCrop.scale * 100}% auto` : "cover",
-                  backgroundPosition: avatarCrop ? `${avatarCrop.x}px ${avatarCrop.y}px` : "center",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
                 }} />
               </div>
               {!isMobile && (
@@ -1046,19 +1010,10 @@ export default function TopNav() {
                     }}
                   >
                     <div style={{
-                      position: "absolute",
-                      top: "50%",
-                      left: "50%",
-                      width: 260,
-                      height: 260,
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      transform: `translate(-50%, -50%) scale(${38 / 260})`,
-                      transformOrigin: "center center",
+                      width: "100%", height: "100%",
                       backgroundImage: `url(${profilePic})`,
-                      backgroundRepeat: "no-repeat",
-                      backgroundSize: avatarCrop ? `${avatarCrop.scale * 100}% auto` : "cover",
-                      backgroundPosition: avatarCrop ? `${avatarCrop.x}px ${avatarCrop.y}px` : "center",
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
                     }} />
                   </div>
                   <div style={{ minWidth: 0 }}>

@@ -33,12 +33,6 @@ type EpisodeInfo = {
   overview: string;
 };
 
-type AvatarCrop = {
-  scale: number;
-  x: number;
-  y: number;
-};
-
 type CommentUser = {
   username: string;
   avatarUrl?: string;
@@ -59,7 +53,6 @@ type CurrentUser = {
   avatarUrl?: string;
 };
 
-const CROP_SIZE = 260;
 const COMMENT_AVATAR_SIZE = 42;
 const REPLY_AVATAR_SIZE = 38;
 
@@ -92,7 +85,6 @@ export default function TitlePage() {
   const [replyAnchorId, setReplyAnchorId] = useState<number | null>(null); // which reply the input appears after (null = root level)
   const [replyText, setReplyText] = useState("");
 
-  const [avatarCropMap, setAvatarCropMap] = useState<{ [username: string]: AvatarCrop }>({});
   const [menuFor, setMenuFor] = useState<{ type: "root" | "reply"; id: number } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ type: "root" | "reply"; id: number } | null>(null);
@@ -120,74 +112,19 @@ export default function TitlePage() {
     ? { username: user.username, avatarUrl: user.avatarUrl }
     : null;
 
-  const getDefaultCrop = (): AvatarCrop => {
-    const s = 1.2;
-    const centerOffset = (CROP_SIZE - CROP_SIZE * s) / 2;
-    return { scale: s, x: centerOffset, y: centerOffset };
-  };
-
-  const ensureAvatarCrop = (username: string) => {
-    setAvatarCropMap((prev) => {
-      if (!username || prev[username]) return prev;
-      let crop = getDefaultCrop();
-      try {
-        const stored = window.localStorage.getItem("afterwatch_avatarCrop_" + username);
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          const scale = typeof parsed.scale === "number" ? parsed.scale : 1.2;
-          const x =
-            typeof parsed.x === "number" ? parsed.x : (CROP_SIZE - CROP_SIZE * scale) / 2;
-          const y =
-            typeof parsed.y === "number" ? parsed.y : (CROP_SIZE - CROP_SIZE * scale) / 2;
-          crop = { scale, x, y };
-        }
-      } catch {
-        crop = getDefaultCrop();
-      }
-      return { ...prev, [username]: crop };
-    });
-  };
-
   const renderAvatar = (
-    username?: string,
+    _username?: string,
     avatarUrl?: string,
     size: number = COMMENT_AVATAR_SIZE
   ) => {
     const src = avatarUrl || "/default_pp.svg";
-    let crop = username ? avatarCropMap[username] : undefined;
-    if (!crop) {
-      crop = getDefaultCrop();
-    }
     return (
-      <div
-        style={{
-          width: size,
-          height: size,
-          borderRadius: "50%",
-          background: "#272727",
-          position: "relative",
-          overflow: "hidden",
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            width: CROP_SIZE,
-            height: CROP_SIZE,
-            borderRadius: "50%",
-            overflow: "hidden",
-            transform: `translate(-50%, -50%) scale(${size / CROP_SIZE})`,
-            transformOrigin: "center center",
-            backgroundImage: `url(${src})`,
-            backgroundRepeat: "no-repeat",
-            backgroundSize: `${crop.scale * 100}% auto`,
-            backgroundPosition: `${crop.x}px ${crop.y}px`,
-          }}
-        />
-      </div>
+      <div style={{
+        width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0,
+        backgroundColor: "#272727",
+        backgroundImage: `url(${src})`,
+        backgroundSize: "cover", backgroundPosition: "center",
+      }} />
     );
   };
 
@@ -283,35 +220,13 @@ const mapped: TitleData = {
               poster: s.poster_path
                 ? `https://image.tmdb.org/t/p/w500${s.poster_path}`
                 : null,
-            }));
+            }))
+            .sort((a: SeasonInfo, b: SeasonInfo) => a.season_number - b.season_number);
 
           setSeasons(mappedSeasons);
 
           if (mappedSeasons.length > 0) {
-            let initialSeason = mappedSeasons[0].season_number;
-            let initialEpisode: number | null = null;
-
-            try {
-              const stored = window.localStorage.getItem(
-                `afterwatch_selected_${type}_${id}`
-              );
-              if (stored) {
-                const parsed = JSON.parse(stored);
-                if (
-                  typeof parsed.season === "number" &&
-                  mappedSeasons.some((s) => s.season_number === parsed.season)
-                ) {
-                  initialSeason = parsed.season;
-                  if (typeof parsed.episode === "number") {
-                    initialEpisode = parsed.episode;
-                  }
-                }
-              }
-            } catch {
-              // ignore
-            }
-
-            fetchEpisodesForSeason(initialSeason, initialEpisode);
+            fetchEpisodesForSeason(mappedSeasons[0].season_number, 1);
           }
         } else {
           setSeasons([]);
@@ -394,24 +309,6 @@ const mapped: TitleData = {
   }, [id, type, selectedSeason, selectedEpisode]);
 
   useEffect(() => {
-    if (me?.username) {
-      ensureAvatarCrop(me.username);
-    }
-  }, [me?.username]);
-
-
-  useEffect(() => {
-    const unique = new Set<string>();
-    comments.forEach((c) => {
-      if (c.user?.username) unique.add(c.user.username);
-      (c.replies || []).forEach((r) => {
-        if (r.user?.username) unique.add(r.user.username);
-      });
-    });
-    unique.forEach((u) => ensureAvatarCrop(u));
-  }, [comments]);
-
-  useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (!sortMenuOpen) return;
       if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
@@ -446,18 +343,6 @@ const mapped: TitleData = {
       setBackdropOverride(null);
     }
 
-    if (type && id && selectedSeason) {
-      try {
-        window.localStorage.setItem(
-          `afterwatch_selected_${type}_${id}`,
-          JSON.stringify({
-            season: selectedSeason,
-            episode: ep.episode_number,
-          })
-        );
-      } catch {
-      }
-    }
   };
 
   const deleteCommentLocally = (targetId: number, list: Comment[]): Comment[] =>
@@ -1411,7 +1296,6 @@ const shouldShowGeneralPanel =
                     comment={c}
                     me={me}
                     isMobile={isMobile}
-                    avatarCropMap={avatarCropMap}
                     isLiked={likedMap[c.id] ?? false}
                     isHidden={hiddenComments.has(c.id)}
                     isMenuOpen={!!(menuFor?.type === 'root' && menuFor?.id === c.id)}
