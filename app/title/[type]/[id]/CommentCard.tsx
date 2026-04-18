@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 
 const COMMENT_AVATAR_SIZE = 42;
 const REPLY_AVATAR_SIZE = 38;
@@ -191,12 +192,13 @@ function CommentCardInner(props: CommentCardProps) {
 
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4, position: "relative" }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <button
-                onClick={() => onUserClick(c.user?.username)}
-                style={{ border: "none", background: "transparent", padding: 0, margin: 0, fontSize: 13, fontWeight: 500, color: "#F9FAFB", cursor: "pointer" }}
-              >
-                {c.user?.username || "Unknown"}
-              </button>
+              {c.user?.username ? (
+                <Link href={`/user/${encodeURIComponent(c.user.username)}`} style={{ fontSize: 13, fontWeight: 500, color: "#F9FAFB", textDecoration: "none" }}>
+                  {c.user.username}
+                </Link>
+              ) : (
+                <span style={{ fontSize: 13, fontWeight: 500, color: "#F9FAFB" }}>Unknown</span>
+              )}
               <span style={{ fontSize: 12, opacity: 0.6 }}>{dateStr} · {timeStr}</span>
             </div>
 
@@ -333,9 +335,13 @@ function CommentCardInner(props: CommentCardProps) {
 
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, position: "relative" }}>
                         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                          <button onClick={() => onUserClick(r.user?.username)} style={{ border: "none", background: "transparent", padding: 0, margin: 0, fontSize: 13, fontWeight: 500, color: "#F9FAFB", cursor: "pointer" }}>
-                            {r.user?.username || "Unknown"}
-                          </button>
+                          {r.user?.username ? (
+                            <Link href={`/user/${encodeURIComponent(r.user.username)}`} style={{ fontSize: 13, fontWeight: 500, color: "#F9FAFB", textDecoration: "none" }}>
+                              {r.user.username}
+                            </Link>
+                          ) : (
+                            <span style={{ fontSize: 13, fontWeight: 500, color: "#F9FAFB" }}>Unknown</span>
+                          )}
                           <span style={{ fontSize: 12, opacity: 0.6 }}>{rDateStr} · {rTimeStr}</span>
                         </div>
 

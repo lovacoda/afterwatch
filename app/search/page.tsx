@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type SearchResult = {
@@ -165,10 +166,10 @@ export default function SearchPage() {
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           {results.map((r) => (
-            <div
+            <Link
               key={`${r.media_type}-${r.id}`}
-              onClick={() => router.push(`/title/${r.media_type}/${r.id}`)}
-              style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)", cursor: "pointer" }}
+              href={`/title/${r.media_type}/${r.id}`}
+              style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textDecoration: "none", color: "inherit" }}
               onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
@@ -190,7 +191,7 @@ export default function SearchPage() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                 <polyline points="9 18 15 12 9 6" />
               </svg>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

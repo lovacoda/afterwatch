@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type SearchItem = {
   id: number;
@@ -28,16 +29,16 @@ function renderAvatar(avatarUrl: string | null, size: number) {
   );
 }
 
-function TopCommentersList({ commenters, router }: { commenters: Commenter[]; router: ReturnType<typeof useRouter> }) {
+function TopCommentersList({ commenters }: { commenters: Commenter[] }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {Array.from({ length: 5 }).map((_, i) => {
         const c = commenters[i] ?? null;
         return c ? (
-          <div
+          <Link
             key={c.username}
-            onClick={() => router.push(`/user/${encodeURIComponent(c.username)}`)}
-            style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", transition: "background 150ms", padding: "10px 12px", borderRadius: 14, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+            href={`/user/${encodeURIComponent(c.username)}`}
+            style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", transition: "background 150ms", padding: "10px 12px", borderRadius: 14, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", textDecoration: "none", color: "inherit" }}
             onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.09)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; }}
           >
@@ -47,7 +48,7 @@ function TopCommentersList({ commenters, router }: { commenters: Commenter[]; ro
               <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.username}</div>
               <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{c.commentCount} comment{c.commentCount !== 1 ? "s" : ""}</div>
             </div>
-          </div>
+          </Link>
         ) : (
           <div key={`empty-${i}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.04)" }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.15)", width: 16, flexShrink: 0 }}>{i + 1}</span>
@@ -191,12 +192,12 @@ export default function Home() {
             {searchResults.length > 0 && (
               <div className="search-dropdown home-search-dropdown" style={{ position: "absolute", top: isMobile ? 58 : 76, left: 0, right: 0, margin: "auto", width: "100%", maxHeight: 350, overflowY: "auto", background: "#0d0e12", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, padding: "6px 0", zIndex: 3000 }}>
                 {searchResults.map((r, i) => (
-                  <div key={i} onClick={() => { setSearchResults([]); router.push(`/title/${r.type}/${r.id}`); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 18px", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <Link key={i} href={`/title/${r.type}/${r.id}`} onClick={() => setSearchResults([])} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 18px", cursor: "pointer", borderBottom: "1px solid rgba(255,255,255,0.08)", textDecoration: "none", color: "inherit" }}>
                     <div style={{ width: 38, height: 54, background: "#15171c", borderRadius: 6, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <img src={r.img} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     </div>
                     <div style={{ fontSize: 14, opacity: 0.85 }}>{r.title}</div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -209,17 +210,17 @@ export default function Home() {
       {!isMobile && (
         <div style={{ ...cardStyle, position: "absolute", right: 20, top: 24, width: 280, overflow: "hidden" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, paddingBottom: 4 }}>
-            <div
-              onClick={() => router.push("/leaderboard")}
-              style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = "#fff"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.7)"; }}
+            <Link
+              href="/leaderboard"
+              style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.04em", color: "rgba(255,255,255,0.7)", cursor: "pointer", textDecoration: "none" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "#fff"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "rgba(255,255,255,0.7)"; }}
             >
               TOP COMMENTERS ›
-            </div>
+            </Link>
             <div style={{ width: "100%", height: 1, background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.25) 70%, transparent)" }} />
           </div>
-          <TopCommentersList commenters={commenters} router={router} />
+          <TopCommentersList commenters={commenters} />
           {commenters.length === 0 && (
             <div style={{
               position: "absolute", inset: 0,
@@ -230,8 +231,8 @@ export default function Home() {
             }}>
               <div style={{ fontSize: 14, fontWeight: 700, textAlign: "center", color: "rgba(255,255,255,0.85)" }}>No comments yet</div>
               <div style={{ fontSize: 12, textAlign: "center", color: "rgba(255,255,255,0.45)" }}>Be the first to comment!</div>
-              <button
-                onClick={() => router.push("/discover")}
+              <Link
+                href="/discover"
                 style={{
                   marginTop: 4,
                   padding: "8px 20px",
@@ -245,7 +246,7 @@ export default function Home() {
                 }}
               >
                 Start Commenting
-              </button>
+              </Link>
             </div>
           )}
         </div>

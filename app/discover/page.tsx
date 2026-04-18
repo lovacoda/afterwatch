@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "../AuthContext";
 
 type ModalDetails = {
@@ -89,30 +90,47 @@ function SectionGrid({
             marginBottom: isMobile ? 14 : 20,
           }}
         >
-          <div
-            onClick={href ? () => router.push(href) : undefined}
-            style={{
-              fontSize: isMobile ? 18 : 22,
-              fontWeight: 600,
-              letterSpacing: "-0.3px",
-              cursor: href ? "pointer" : "default",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              borderLeft: "3px solid #2563eb",
-              paddingLeft: 12,
-              marginLeft: -15,
-            }}
-            onMouseEnter={(e) => { if (href) e.currentTarget.style.opacity = "0.75"; }}
-            onMouseLeave={(e) => { if (href) e.currentTarget.style.opacity = "1"; }}
-          >
-            {title}
-            {href && (
+          {href ? (
+            <Link
+              href={href}
+              style={{
+                fontSize: isMobile ? 18 : 22,
+                fontWeight: 600,
+                letterSpacing: "-0.3px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                borderLeft: "3px solid #2563eb",
+                paddingLeft: 12,
+                marginLeft: -15,
+                textDecoration: "none", color: "inherit",
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.opacity = "0.75"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.opacity = "1"; }}
+            >
+              {title}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5, marginTop: 1 }}>
                 <polyline points="9 18 15 12 9 6" />
               </svg>
-            )}
-          </div>
+            </Link>
+          ) : (
+            <div
+              style={{
+                fontSize: isMobile ? 18 : 22,
+                fontWeight: 600,
+                letterSpacing: "-0.3px",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                borderLeft: "3px solid #2563eb",
+                paddingLeft: 12,
+                marginLeft: -15,
+              }}
+            >
+              {title}
+            </div>
+          )}
         </div>
 
         <div
@@ -129,17 +147,18 @@ function SectionGrid({
             const rank = index < 5 ? index + 1 : null;
 
             return (
-              <div
+              <Link
                 key={item.id}
+                href={`/title/${item.media_type}/${item.id}`}
                 className="afterwatch-card"
                 data-title={item.title || item.name || ""}
                 style={{
                   width: "100%",
                   aspectRatio: 2 / 3,
+                  display: "block",
+                  textDecoration: "none",
+                  color: "inherit",
                 }}
-                onClick={() =>
-                  router.push(`/title/${item.media_type}/${item.id}`)
-                }
               >
                 {hasPoster ? (
                   <img
@@ -198,7 +217,7 @@ function SectionGrid({
                   }}
                   aria-label="More details"
                 />
-              </div>
+              </Link>
             );
           })}
         </div>

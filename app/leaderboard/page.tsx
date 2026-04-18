@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type Commenter = {
   rank: number;
@@ -25,7 +25,6 @@ function Avatar({ avatarUrl, size }: { avatarUrl: string | null; username: strin
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
 export default function LeaderboardPage() {
-  const router = useRouter();
   const [commenters, setCommenters] = useState<Commenter[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -126,9 +125,9 @@ export default function LeaderboardPage() {
                   </div>
                 );
                 return (
-                <div
+                <Link
                   key={c.username}
-                  onClick={() => router.push(`/user/${encodeURIComponent(c.username)}`)}
+                  href={`/user/${encodeURIComponent(c.username)}`}
                   style={{
                     display: "flex", alignItems: "center", gap: isMobile ? 10 : 14,
                     padding: isMobile ? "10px 12px" : "14px 18px", borderRadius: 14,
@@ -142,6 +141,7 @@ export default function LeaderboardPage() {
                       : "1px solid rgba(255,255,255,0.06)",
                     cursor: "pointer",
                     transition: "background 150ms",
+                    textDecoration: "none", color: "inherit",
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}
                   onMouseLeave={(e) => {
@@ -169,7 +169,7 @@ export default function LeaderboardPage() {
                       {c.commentCount} comment{c.commentCount !== 1 ? "s" : ""}
                     </div>
                   </div>
-                </div>
+                </Link>
                 );
               })}
         </div>

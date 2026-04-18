@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const TMDB_API_KEY = process.env
   .NEXT_PUBLIC_TMDB_API_KEY as string | undefined;
@@ -242,15 +243,16 @@ export default function MyListPage() {
               const removed = !!removedMap[key];
 
               return (
-                <div
+                <Link
                   key={item.id}
-                  onClick={() =>
-                    router.push(`/title/${item.mediaType}/${item.tmdbId}`)
-                  }
+                  href={`/title/${item.mediaType}/${item.tmdbId}`}
                   style={{
+                    display: "block",
                     border: "none",
                     padding: 0,
                     background: "transparent",
+                    textDecoration: "none",
+                    color: "inherit",
                   }}
                 >
                   <div className="afterwatch-card">
@@ -358,7 +360,7 @@ export default function MyListPage() {
                       )}
                     </button>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "../../AuthContext";
 
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -200,11 +201,11 @@ export default function CategoryPage() {
               const key = `${item.media_type}_${item.id}`;
               const inList = !!myListMap[key];
               return (
-                <div
+                <Link
                   key={item.id}
+                  href={`/title/${item.media_type}/${item.id}`}
                   className="afterwatch-card"
-                  style={{ width: "100%", aspectRatio: "2/3" }}
-                  onClick={() => router.push(`/title/${item.media_type}/${item.id}`)}
+                  style={{ width: "100%", aspectRatio: "2/3", display: "block", textDecoration: "none", color: "inherit" }}
                 >
                   <img
                     src={`${TMDB_IMAGE_BASE}/w500${item.poster_path}`}
@@ -227,7 +228,7 @@ export default function CategoryPage() {
                       </svg>
                     )}
                   </button>
-                </div>
+                </Link>
               );
             })}
           </div>

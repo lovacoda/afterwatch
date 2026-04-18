@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/app/AuthContext";
 
 const AVATAR_SIZE = 96;
@@ -408,9 +409,10 @@ export default function UserProfilePage() {
                     borderRadius: 10, overflow: "hidden", zIndex: 200,
                   }}>
                     {userResults.map((u) => (
-                      <div
+                      <Link
                         key={u.username}
-                        onMouseDown={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); setShowMobileUserSearch(false); }}
+                        href={`/user/${u.username}`}
+                        onMouseDown={() => { setUserQuery(""); setUserResults([]); setShowMobileUserSearch(false); }}
                         style={{
                           display: "flex", alignItems: "center", gap: 10,
                           padding: "9px 12px", cursor: "pointer",
@@ -426,7 +428,7 @@ export default function UserProfilePage() {
                           backgroundSize: "cover", backgroundPosition: "center",
                         }} />
                         <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                 )}
@@ -480,13 +482,15 @@ export default function UserProfilePage() {
                 borderRadius: 10, overflow: "hidden",
               }}>
                 {userResults.map((u) => (
-                  <div
+                  <Link
                     key={u.username}
-                    onClick={() => { router.push(`/user/${u.username}`); setUserQuery(""); setUserResults([]); }}
+                    href={`/user/${u.username}`}
+                    onClick={() => { setUserQuery(""); setUserResults([]); }}
                     style={{
                       display: "flex", alignItems: "center", gap: 10,
                       padding: "9px 12px", cursor: "pointer",
                       borderBottom: "1px solid rgba(255,255,255,0.05)",
+                      textDecoration: "none", color: "inherit",
                     }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
                     onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -498,7 +502,7 @@ export default function UserProfilePage() {
                       backgroundSize: "cover", backgroundPosition: "center",
                     }} />
                     <span style={{ fontSize: 13, fontWeight: 500 }}>{u.username}</span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

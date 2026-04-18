@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useAuth } from "./AuthContext";
@@ -530,66 +531,60 @@ export default function TopNav() {
           </div>
         )}
         <div style={leftStyle}>
-          <div
-            onClick={() => router.push("/")}
+          <Link
+            href="/"
             style={{
               fontSize: isMobile ? 18 : 22,
               fontWeight: 700,
               cursor: "pointer",
               letterSpacing: isMobile ? 0.4 : 0.6,
               whiteSpace: "nowrap",
+              textDecoration: "none",
+              color: "inherit",
             }}
           >
             AFTERWATCH
-          </div>
+          </Link>
 
           {isMobile ? (
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <div
-                title="My List"
-                style={{ cursor: "pointer", opacity: 0.65, display: "flex", alignItems: "center" }}
-                onClick={() => {
-                  if (userLoggedIn) router.push("/my-list");
-                  else { setShowLogin(true); setShowSignup(false); setLoginError(""); }
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                </svg>
-              </div>
-              <div
-                title="Discover"
-                style={{ cursor: "pointer", opacity: 0.65, display: "flex", alignItems: "center" }}
-                onClick={() => router.push("/discover")}
-              >
+              {userLoggedIn ? (
+                <Link href="/my-list" title="My List" style={{ opacity: 0.65, display: "flex", alignItems: "center", color: "inherit" }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                </Link>
+              ) : (
+                <div
+                  title="My List"
+                  style={{ cursor: "pointer", opacity: 0.65, display: "flex", alignItems: "center" }}
+                  onClick={() => { setShowLogin(true); setShowSignup(false); setLoginError(""); }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+              )}
+              <Link href="/discover" title="Discover" style={{ opacity: 0.65, display: "flex", alignItems: "center", color: "inherit" }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="10" />
                   <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
                 </svg>
-              </div>
+              </Link>
             </div>
           ) : (
             <div style={navLinksStyle}>
-              <div
-                style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-                onClick={() => {
-                  if (userLoggedIn) {
-                    router.push("/my-list");
-                  } else {
-                    setShowLogin(true);
-                    setShowSignup(false);
-                    setLoginError("");
-                  }
-                }}
-              >
-                My List
-              </div>
-              <div
-                style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-                onClick={() => router.push("/discover")}
-              >
-                Discover
-              </div>
+              {userLoggedIn ? (
+                <Link href="/my-list" style={{ cursor: "pointer", whiteSpace: "nowrap", textDecoration: "none", color: "inherit" }}>My List</Link>
+              ) : (
+                <div
+                  style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                  onClick={() => { setShowLogin(true); setShowSignup(false); setLoginError(""); }}
+                >
+                  My List
+                </div>
+              )}
+              <Link href="/discover" style={{ cursor: "pointer", whiteSpace: "nowrap", textDecoration: "none", color: "inherit" }}>Discover</Link>
             </div>
           )}
         </div>
@@ -634,13 +629,10 @@ export default function TopNav() {
               {searchResults.length > 0 && (
                 <div className="search-dropdown" style={searchDropdownStyle} ref={dropdownRef}>
                   {searchResults.map((r, i) => (
-                    <div
+                    <Link
                       key={i}
-                      onClick={() => {
-                        router.push(`/title/${r.type}/${r.id}`);
-                        setSearchResults([]);
-                        setHighlightIndex(-1);
-                      }}
+                      href={`/title/${r.type}/${r.id}`}
+                      onClick={() => { setSearchResults([]); setHighlightIndex(-1); }}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -649,6 +641,7 @@ export default function TopNav() {
                         cursor: "pointer",
                         borderBottom: "1px solid rgba(255,255,255,0.08)",
                         backgroundColor: i === highlightIndex ? "#1b1f2b" : "transparent",
+                        textDecoration: "none", color: "inherit",
                       }}
                     >
                       <div
@@ -669,7 +662,7 @@ export default function TopNav() {
                       <div style={{ fontSize: 13, opacity: 0.8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {r.title}
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -810,79 +803,83 @@ export default function TopNav() {
                         <div style={{ fontSize: 13 }}>No notifications yet</div>
                       </div>
                     ) : (
-                      notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          onClick={() => {
-                            if (n.tmdbId && n.mediaType) {
-                              router.push(`/title/${n.mediaType}/${n.tmdbId}`);
-                              setShowNotifications(false);
-                            }
-                          }}
-                          style={{
-                            display: "flex",
-                            alignItems: "flex-start",
-                            gap: 10,
-                            padding: "10px 14px",
-                            borderBottom: "1px solid rgba(255,255,255,0.05)",
-                            cursor: n.tmdbId ? "pointer" : "default",
-                            background: n.read ? "transparent" : "rgba(230,57,70,0.05)",
-                          }}
-                          onMouseEnter={(e) => { if (n.tmdbId) e.currentTarget.style.background = "rgba(255,255,255,0.04)"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = n.read ? "transparent" : "rgba(230,57,70,0.05)"; }}
-                        >
-                          {/* Actor avatar */}
-                          <div style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: "50%",
-                            overflow: "hidden",
-                            flexShrink: 0,
-                            background: "#1a1c22",
-                            border: "1px solid rgba(255,255,255,0.1)",
-                          }}>
-                            <img
-                              src={n.actor?.avatarUrl || "/default_pp.svg"}
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
-                          </div>
-
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13, color: "#e5e7eb", lineHeight: 1.45 }}>
-                              <span style={{ fontWeight: 600 }}>{n.actor?.username}</span>
-                              {" "}replied to your comment
-                            </div>
-                            {n.comment?.text && (
-                              <div style={{
-                                fontSize: 12,
-                                color: "rgba(255,255,255,0.45)",
-                                marginTop: 3,
-                                overflow: "hidden",
-                                display: "-webkit-box",
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: "vertical",
-                                lineHeight: 1.4,
-                              }}>
-                                {n.comment.text}
-                              </div>
-                            )}
-                            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>
-                              {timeAgo(n.createdAt)}
-                            </div>
-                          </div>
-
-                          {!n.read && (
+                      notifications.map((n) => {
+                        const notifInnerStyle = {
+                          display: "flex",
+                          alignItems: "flex-start" as const,
+                          gap: 10,
+                          padding: "10px 14px",
+                          borderBottom: "1px solid rgba(255,255,255,0.05)",
+                          background: n.read ? "transparent" : "rgba(230,57,70,0.05)",
+                          textDecoration: "none" as const,
+                          color: "inherit" as const,
+                        };
+                        const notifInner = (
+                          <>
                             <div style={{
-                              width: 7,
-                              height: 7,
+                              width: 34,
+                              height: 34,
                               borderRadius: "50%",
-                              background: "#e63946",
+                              overflow: "hidden",
                               flexShrink: 0,
-                              marginTop: 4,
-                            }} />
-                          )}
-                        </div>
-                      ))
+                              background: "#1a1c22",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                            }}>
+                              <img
+                                src={n.actor?.avatarUrl || "/default_pp.svg"}
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 13, color: "#e5e7eb", lineHeight: 1.45 }}>
+                                <span style={{ fontWeight: 600 }}>{n.actor?.username}</span>
+                                {" "}replied to your comment
+                              </div>
+                              {n.comment?.text && (
+                                <div style={{
+                                  fontSize: 12,
+                                  color: "rgba(255,255,255,0.45)",
+                                  marginTop: 3,
+                                  overflow: "hidden",
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical" as const,
+                                  lineHeight: 1.4,
+                                }}>
+                                  {n.comment.text}
+                                </div>
+                              )}
+                              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>
+                                {timeAgo(n.createdAt)}
+                              </div>
+                            </div>
+                            {!n.read && (
+                              <div style={{
+                                width: 7,
+                                height: 7,
+                                borderRadius: "50%",
+                                background: "#e63946",
+                                flexShrink: 0,
+                                marginTop: 4,
+                              }} />
+                            )}
+                          </>
+                        );
+                        return n.tmdbId ? (
+                          <Link
+                            key={n.id}
+                            href={`/title/${n.mediaType}/${n.tmdbId}`}
+                            onClick={() => setShowNotifications(false)}
+                            style={notifInnerStyle}
+                          >
+                            {notifInner}
+                          </Link>
+                        ) : (
+                          <div key={n.id} style={{ ...notifInnerStyle, cursor: "default" }}>
+                            {notifInner}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -982,8 +979,9 @@ export default function TopNav() {
                 }}
               >
                 {/* User info header */}
-                <div
-                  onClick={() => { router.push(`/user/${encodeURIComponent(loggedUserName)}`); setShowProfileMenu(false); }}
+                <Link
+                  href={`/user/${encodeURIComponent(loggedUserName)}`}
+                  onClick={() => setShowProfileMenu(false)}
                   style={{
                   display: "flex",
                   alignItems: "center",
@@ -993,6 +991,8 @@ export default function TopNav() {
                   background: "rgba(255,255,255,0.02)",
                   cursor: "pointer",
                   transition: "background 150ms",
+                  textDecoration: "none",
+                  color: "inherit",
                 }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.02)"; }}
@@ -1021,15 +1021,13 @@ export default function TopNav() {
                       {loggedUserName}
                     </div>
                   </div>
-                </div>
+                </Link>
 
                 {/* Menu items */}
                 <div style={{ padding: "6px" }}>
-                  <div
-                    onClick={() => {
-                      router.push(`/user/${encodeURIComponent(loggedUserName)}`);
-                      setShowProfileMenu(false);
-                    }}
+                  <Link
+                    href={`/user/${encodeURIComponent(loggedUserName)}`}
+                    onClick={() => setShowProfileMenu(false)}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -1039,6 +1037,7 @@ export default function TopNav() {
                       fontSize: 13,
                       color: "#e5e7eb",
                       borderRadius: 7,
+                      textDecoration: "none",
                     }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.06)")}
                     onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -1048,7 +1047,7 @@ export default function TopNav() {
                       <circle cx="12" cy="7" r="4" />
                     </svg>
                     Profile
-                  </div>
+                  </Link>
 
                   <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "4px 0" }} />
 
@@ -1478,10 +1477,11 @@ export default function TopNav() {
               <div style={{ padding: "20px 16px", opacity: 0.4, fontSize: 14 }}>No results</div>
             )}
             {mobileSearchResults.map((r) => (
-              <div
+              <Link
                 key={`${r.type}-${r.id}`}
-                onClick={() => { setShowMobileSearch(false); setMobileSearchText(""); setMobileSearchResults([]); router.push(`/title/${r.type}/${r.id}`); }}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)", cursor: "pointer" }}
+                href={`/title/${r.type}/${r.id}`}
+                onClick={() => { setShowMobileSearch(false); setMobileSearchText(""); setMobileSearchResults([]); }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)", cursor: "pointer", textDecoration: "none", color: "inherit" }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.04)")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
               >
@@ -1492,7 +1492,7 @@ export default function TopNav() {
                   <div style={{ fontSize: 14, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</div>
                   <div style={{ fontSize: 11, opacity: 0.4, marginTop: 2 }}>{r.type === "movie" ? "Movie" : "TV Series"}</div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
