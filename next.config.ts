@@ -21,10 +21,10 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "img-src 'self' https://image.tmdb.org data: blob:",
+              "img-src 'self' https://image.tmdb.org https://*.supabase.co data: blob:",
               "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
-              "connect-src 'self' https://api.themoviedb.org",
+              "connect-src 'self' https://api.themoviedb.org https://*.supabase.co",
               "font-src 'self'",
             ].join("; "),
           },

@@ -33,11 +33,12 @@ type TmdbSearchResult = {
   poster_path?: string | null;
 };
 
-function clampCrop(x: number, y: number, scale: number) {
-  const min = CROP_SIZE * (1 - scale);
+function clampCrop(x: number, y: number, scale: number, aspectRatio: number = 1) {
+  const minX = CROP_SIZE * (1 - scale);
+  const minY = CROP_SIZE * (1 - scale * aspectRatio);
   return {
-    x: Math.min(0, Math.max(min, x)),
-    y: Math.min(0, Math.max(min, y)),
+    x: Math.min(0, Math.max(minX, x)),
+    y: Math.min(0, Math.max(minY, y)),
   };
 }
 
@@ -73,7 +74,18 @@ export default function UserProfilePage() {
   const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null);
   const [cropSaved, setCropSaved] = useState(false);
   const [cropSaving, setCropSaving] = useState(false);
+  const [cropSaveError, setCropSaveError] = useState<string | null>(null);
+  const [imageAspectRatio, setImageAspectRatio] = useState(1);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Refs so handleCropSave always reads latest values after async await
+  const cropXRef = useRef(0);
+  const cropYRef = useRef(0);
+  const cropScaleRef = useRef(1.2);
+  // Stores the loaded Image element from handleNewAvatarSelected — reused in handleCropSave
+  const cropImgRef = useRef<HTMLImageElement | null>(null);
+  // Ref for avatarPreview so the fallback load always has the current blob URL
+  const avatarPreviewRef = useRef<string | null>(null);
 
   // User search
   const [userQuery, setUserQuery] = useState("");
@@ -133,6 +145,12 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (user?.avatarUrl) setAvatarPreview(user.avatarUrl);
   }, [user?.avatarUrl]);
+
+  // Keep refs in sync with state
+  cropXRef.current = cropX;
+  cropYRef.current = cropY;
+  cropScaleRef.current = cropScale;
+  avatarPreviewRef.current = avatarPreview;
 
   // Close fav search on outside click
   useEffect(() => {
@@ -215,15 +233,25 @@ export default function UserProfilePage() {
     window.dispatchEvent(new CustomEvent("afterwatch_avatar_changed", { detail: { avatarUrl: null } }));
   }
 
-  const handleNewAvatarSelected = (file: File | undefined | null) => {
+  const handleNewAvatarSelected = async (file: File | undefined | null) => {
     if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    // Önce image'i yükle, aspect ratio'yu öğren — sonra modalı aç
+    const img = new window.Image();
+    await new Promise<void>((resolve) => { img.onload = () => resolve(); img.src = objectUrl; });
+    cropImgRef.current = img; // store for reuse in handleCropSave — avoid reloading
+    const ar = img.naturalHeight / img.naturalWidth;
+    const initScale = Math.max(1.2, 1 / ar);
     setAvatarFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
-    const c = (CROP_SIZE - CROP_SIZE * 1.2) / 2;
-    setCropScale(1.2); setCropX(c); setCropY(c);
+    setAvatarPreview(objectUrl);
+    setImageAspectRatio(ar);
+    setCropScale(initScale);
+    setCropX((CROP_SIZE - CROP_SIZE * initScale) / 2);
+    setCropY((CROP_SIZE - CROP_SIZE * initScale * ar) / 2);
     setShowAvatarModal(false);
     setShowCropModal(true);
     setCropSaved(false);
+    setCropSaveError(null);
   };
 
   const handleCropMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -234,8 +262,8 @@ export default function UserProfilePage() {
     e.preventDefault();
     const dx = e.clientX - panStart.x;
     const dy = e.clientY - panStart.y;
-    setCropX((p) => clampCrop(p + dx, cropY, cropScale).x);
-    setCropY((p) => clampCrop(cropX, p + dy, cropScale).y);
+    setCropX((p) => clampCrop(p + dx, cropY, cropScale, imageAspectRatio).x);
+    setCropY((p) => clampCrop(cropX, p + dy, cropScale, imageAspectRatio).y);
     setPanStart({ x: e.clientX, y: e.clientY });
   };
   const handleCropMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -245,40 +273,56 @@ export default function UserProfilePage() {
   async function handleCropSave() {
     if (!avatarFile) return;
     setCropSaving(true);
+    setCropSaveError(null);
 
     try {
-      const img = new window.Image();
-      const objectUrl = URL.createObjectURL(avatarFile);
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = reject;
-        img.src = objectUrl;
-      });
-      URL.revokeObjectURL(objectUrl);
+      // Use already-loaded image from ref; fall back to reloading from blob URL
+      let img = cropImgRef.current;
+      if (!img || !img.complete || !img.naturalWidth) {
+        const src = avatarPreviewRef.current;
+        if (!src) throw new Error("No image source available");
+        img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const i = new window.Image();
+          i.onload = () => resolve(i);
+          i.onerror = () => reject(new Error("Image failed to load"));
+          i.src = src;
+        });
+      }
+
+      if (!img.naturalWidth || !img.naturalHeight) {
+        throw new Error(`Image has no dimensions: ${img.naturalWidth}x${img.naturalHeight}`);
+      }
 
       const OUTPUT = 400;
       const canvas = document.createElement("canvas");
       canvas.width = OUTPUT;
       canvas.height = OUTPUT;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) throw new Error("Canvas unavailable");
 
-      // The crop modal shows image at displayedWidth = CROP_SIZE * cropScale
-      // backgroundPosition (cropX, cropY) means image top-left is at (cropX,cropY) in element space
-      // → element top-left = (-cropX, -cropY) in displayed image space
-      const displayedWidth = CROP_SIZE * cropScale;
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(0, 0, OUTPUT, OUTPUT);
+
+      const cx = cropXRef.current;
+      const cy = cropYRef.current;
+      const cs = cropScaleRef.current;
+      const displayedWidth = CROP_SIZE * cs;
       const displayScale = displayedWidth / img.naturalWidth;
-      const srcX = (-cropX) / displayScale;
-      const srcY = (-cropY) / displayScale;
-      const srcW = CROP_SIZE / displayScale;
-      const srcH = CROP_SIZE / displayScale;
+      const srcX = Math.max(0, (-cx) / displayScale);
+      const srcY = Math.max(0, (-cy) / displayScale);
+      const srcW = Math.min(CROP_SIZE / displayScale, img.naturalWidth - srcX);
+      const srcH = Math.min(CROP_SIZE / displayScale, img.naturalHeight - srcY);
+
+      if (!isFinite(srcW) || !isFinite(srcH) || srcW <= 0 || srcH <= 0) {
+        throw new Error(`Invalid crop region: ${srcW}x${srcH} @ (${srcX},${srcY})`);
+      }
 
       ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, OUTPUT, OUTPUT);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.92)
       );
-      if (!blob) return;
+      if (!blob) throw new Error("Failed to create image");
 
       const formData = new FormData();
       formData.append("file", blob, "avatar.jpg");
@@ -293,8 +337,13 @@ export default function UserProfilePage() {
         setUser((p) => p ? { ...p, avatarUrl: data.avatarUrl } : p);
         setShowCropModal(false);
         setAvatarFile(null);
+        cropImgRef.current = null;
         window.dispatchEvent(new CustomEvent("afterwatch_avatar_changed", { detail: { avatarUrl: data.avatarUrl } }));
+      } else {
+        throw new Error(data.error || "Upload failed");
       }
+    } catch (err) {
+      setCropSaveError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setCropSaving(false);
       setCropSaved(false);
@@ -566,6 +615,7 @@ export default function UserProfilePage() {
                       alignItems: "center", justifyContent: "center",
                       opacity: 0, fontSize: 11, fontWeight: 600,
                       letterSpacing: "0.05em", textTransform: "uppercase", color: "#fff",
+                      pointerEvents: "none",
                     }}
                   >
                     Change
@@ -935,7 +985,7 @@ export default function UserProfilePage() {
                     const r = ns / cropScale;
                     const newX = C - (C - cropX) * r;
                     const newY = C - (C - cropY) * r;
-                    const clamped = clampCrop(newX, newY, ns);
+                    const clamped = clampCrop(newX, newY, ns, imageAspectRatio);
                     setCropX(clamped.x); setCropY(clamped.y); setCropScale(ns);
                   }}
                 />
@@ -948,6 +998,9 @@ export default function UserProfilePage() {
                 disabled={cropSaving}
                 style={{ padding: "10px 36px", borderRadius: 999, border: "1px solid rgba(129,140,248,0.8)", background: "linear-gradient(135deg, rgba(79,70,229,0.9), rgba(59,130,246,0.9))", color: "#F9FAFB", fontSize: 14, fontWeight: 600, cursor: cropSaving ? "default" : "pointer", opacity: cropSaving ? 0.6 : 1 }}
               >{cropSaving ? "Saving…" : "Save"}</button>
+              {cropSaveError && (
+                <div style={{ color: "#f87171", fontSize: 12, textAlign: "center", maxWidth: 260 }}>{cropSaveError}</div>
+              )}
             </div>
           </div>
         </div>
