@@ -11,7 +11,7 @@ const PROTECTED_PREFIXES = [
   "/api/notifications",
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
