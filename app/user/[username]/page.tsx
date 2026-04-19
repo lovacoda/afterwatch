@@ -55,6 +55,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [avatarHovered, setAvatarHovered] = useState(false);
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -593,8 +594,9 @@ export default function UserProfilePage() {
             >
               {/* Avatar */}
               <div
-                className={isOwn ? "profile-avatar-wrap" : ""}
                 onClick={openAvatarAction}
+                onMouseEnter={() => isOwn && setAvatarHovered(true)}
+                onMouseLeave={() => setAvatarHovered(false)}
                 style={{ position: "relative", flexShrink: 0, cursor: "pointer" }}
               >
                 <div
@@ -608,12 +610,13 @@ export default function UserProfilePage() {
                 </div>
                 {isOwn && (
                   <div
-                    className="avatar-change-hint"
                     style={{
                       position: "absolute", inset: 0, borderRadius: "50%",
                       background: "rgba(0,0,0,0.45)", display: "flex",
                       alignItems: "center", justifyContent: "center",
-                      opacity: 0, color: "#fff", pointerEvents: "none",
+                      opacity: avatarHovered ? 1 : 0,
+                      transition: "opacity 140ms ease-out",
+                      color: "#fff", pointerEvents: "none",
                       ...(avatarPreview || user?.avatarUrl
                         ? { fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" as const }
                         : { fontSize: 32, fontWeight: 300, lineHeight: 1 }),
