@@ -611,14 +611,15 @@ export default function UserProfilePage() {
                     className="avatar-change-hint"
                     style={{
                       position: "absolute", inset: 0, borderRadius: "50%",
-                      background: "rgba(0,0,0,0.5)", display: "flex",
+                      background: "rgba(0,0,0,0.45)", display: "flex",
                       alignItems: "center", justifyContent: "center",
-                      opacity: 0, fontSize: 11, fontWeight: 600,
-                      letterSpacing: "0.05em", textTransform: "uppercase", color: "#fff",
-                      pointerEvents: "none",
+                      opacity: 0, color: "#fff", pointerEvents: "none",
+                      ...(avatarPreview || user?.avatarUrl
+                        ? { fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" as const }
+                        : { fontSize: 32, fontWeight: 300, lineHeight: 1 }),
                     }}
                   >
-                    Change
+                    {avatarPreview || user?.avatarUrl ? "Change" : "+"}
                   </div>
                 )}
               </div>
