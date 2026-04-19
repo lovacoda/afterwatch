@@ -6,10 +6,10 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username: rawUsername } = await params;
-  const username = decodeURIComponent(rawUsername).toLowerCase().trim();
+  const username = decodeURIComponent(rawUsername).trim();
 
-  const userRaw = await prisma.user.findUnique({
-    where: { username },
+  const userRaw = await prisma.user.findFirst({
+    where: { username: { equals: username, mode: "insensitive" } },
     select: {
       id: true,
       username: true,

@@ -104,6 +104,10 @@ export default function TitlePage() {
   const [reportSubMenu, setReportSubMenu] = useState<number | null>(null);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
     function check() { setIsMobile(window.innerWidth <= 900); }
     check();
     window.addEventListener("resize", check);

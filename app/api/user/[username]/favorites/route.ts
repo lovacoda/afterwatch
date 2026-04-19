@@ -6,9 +6,9 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username: rawUsername } = await params;
-  const username = decodeURIComponent(rawUsername).toLowerCase().trim();
+  const username = decodeURIComponent(rawUsername).trim();
 
-  const user = await prisma.user.findUnique({ where: { username }, select: { id: true } });
+  const user = await prisma.user.findFirst({ where: { username: { equals: username, mode: "insensitive" } }, select: { id: true } });
   if (!user) return NextResponse.json({ ok: false, error: "User not found" }, { status: 404 });
 
   const favorites = await prisma.favoriteTitle.findMany({

@@ -46,9 +46,9 @@ export default function UserProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { user: authUser, loading: authLoading } = useAuth();
-  const username = decodeURIComponent((params.username as string) || "").toLowerCase();
+  const username = decodeURIComponent((params.username as string) || "");
 
-  const isOwn = !authLoading && authUser?.username?.toLowerCase() === username;
+  const isOwn = !authLoading && authUser?.username?.toLowerCase() === username.toLowerCase();
 
   // Profile data
   const [user, setUser] = useState<ProfileUser | null>(null);
