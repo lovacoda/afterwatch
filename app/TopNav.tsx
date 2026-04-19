@@ -1096,9 +1096,10 @@ export default function TopNav() {
             background: "rgba(0,0,0,0.6)",
             display: "flex",
             justifyContent: isMobile ? "flex-start" : "center",
-            alignItems: "center",
+            alignItems: isMobile ? "flex-start" : "center",
             zIndex: 9999,
-            padding: isMobile ? "12px 12px 12px 16px" : 12,
+            padding: isMobile ? "80px 12px 12px 16px" : 12,
+            overflowY: "auto",
           }}
         >
           <div
@@ -1507,9 +1508,10 @@ export default function TopNav() {
             background: "rgba(0,0,0,0.6)",
             display: "flex",
             justifyContent: isMobile ? "flex-start" : "center",
-            alignItems: "center",
+            alignItems: isMobile ? "flex-start" : "center",
             zIndex: 9999,
-            padding: isMobile ? "12px 12px 12px 16px" : 12,
+            padding: isMobile ? "80px 12px 12px 16px" : 12,
+            overflowY: "auto",
           }}
         >
           <div
