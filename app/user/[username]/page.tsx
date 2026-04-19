@@ -213,7 +213,7 @@ export default function UserProfilePage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [userQuery]);
 
-  const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.png";
+  const avatarSrc = avatarPreview || user?.avatarUrl || "/default_pp.svg";
   const memberSince = user
     ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
     : "";

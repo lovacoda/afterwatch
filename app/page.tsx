@@ -19,7 +19,7 @@ type Commenter = {
 };
 
 function renderAvatar(avatarUrl: string | null, size: number) {
-  const src = avatarUrl || "/default_pp.png";
+  const src = avatarUrl || "/default_pp.svg";
   return (
     <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0, backgroundColor: "#111827" }}>
       <img src={src} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} alt="" />
