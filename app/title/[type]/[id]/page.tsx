@@ -1555,17 +1555,17 @@ const shouldShowGeneralPanel =
             display: "flex",
             flexDirection: "column",
             justifyContent: "flex-end",
+            padding: "0 12px 20px",
           }}
           onMouseDown={() => setShowEpisodeSheet(false)}
         >
           <div
             style={{
               background: "#111318",
-              borderRadius: "16px 16px 0 0",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderBottom: "none",
-              padding: "16px 16px 32px",
-              maxHeight: "75vh",
+              borderRadius: 16,
+              border: "1px solid rgba(255,255,255,0.12)",
+              padding: "16px 16px 20px",
+              maxHeight: "72vh",
               display: "flex",
               flexDirection: "column",
               gap: 12,
