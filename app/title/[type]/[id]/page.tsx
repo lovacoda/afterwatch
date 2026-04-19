@@ -97,6 +97,7 @@ export default function TitlePage() {
   const sortRef = useRef<HTMLDivElement | null>(null);
   const { user } = useAuth();
   const [isMobile, setIsMobile] = useState(false);
+  const [showEpisodeSheet, setShowEpisodeSheet] = useState(false);
   const [hiddenComments, setHiddenComments] = useState<Set<number>>(new Set());
   const [reportedComments, setReportedComments] = useState<Set<number>>(new Set());
   const [visibleCount, setVisibleCount] = useState(25);
@@ -843,21 +844,23 @@ const shouldShowGeneralPanel =
             {data.title}
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 10,
-              opacity: 0.7,
-              fontSize: 13,
-              marginTop: 6,
-              flexWrap: "wrap",
-            }}
-          >
-            {data.genres.map((g, i) => (
-              <span key={i}>{g}</span>
-            ))}
-          </div>
+          {!isMobile && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: 10,
+                opacity: 0.7,
+                fontSize: 13,
+                marginTop: 6,
+                flexWrap: "wrap",
+              }}
+            >
+              {data.genres.map((g, i) => (
+                <span key={i}>{g}</span>
+              ))}
+            </div>
+          )}
 
           <div
             style={{
@@ -870,7 +873,7 @@ const shouldShowGeneralPanel =
             {data.release_date ? `· ${data.release_date.slice(0, 4)}` : ""}
           </div>
 
-          {type === "tv" && (
+          {type === "tv" && !isMobile && (
             <div
               style={{
                 marginTop: 4,
@@ -908,7 +911,7 @@ const shouldShowGeneralPanel =
           paddingTop: 0,
         }}
       >
-{(data.poster || shouldShowEpisodePanel || shouldShowGeneralPanel) && (
+{!isMobile && (data.poster || shouldShowEpisodePanel || shouldShowGeneralPanel) && (
   <div
     className="title-sidebar"
     style={{
@@ -1078,6 +1081,35 @@ const shouldShowGeneralPanel =
             alignItems: "stretch",
           }}
         >
+          {isMobile && type === "tv" && seasons.length > 0 && (
+            <button
+              onClick={() => setShowEpisodeSheet(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                width: "100%",
+                marginBottom: 10,
+                padding: "10px 14px",
+                background: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                borderRadius: 10,
+                color: "#fff",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              <span style={{ opacity: 0.9 }}>
+                {selectedSeason && selectedEpisode
+                  ? `S${selectedSeason} · E${selectedEpisode}`
+                  : "Select episode"}
+              </span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          )}
+
           <div
             style={{
               flex: 1,
@@ -1353,7 +1385,7 @@ const shouldShowGeneralPanel =
             </div>
           </div>
 
-          {type === "tv" && seasons.length > 0 && (
+          {type === "tv" && seasons.length > 0 && !isMobile && (
             <div
               style={{
                 width: isMobile ? "100%" : 320,
@@ -1510,6 +1542,88 @@ const shouldShowGeneralPanel =
           )}
         </div>
       </div>
+
+      {showEpisodeSheet && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 200,
+            background: "rgba(0,0,0,0.6)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-end",
+          }}
+          onMouseDown={() => setShowEpisodeSheet(false)}
+        >
+          <div
+            style={{
+              background: "#111318",
+              borderRadius: "16px 16px 0 0",
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderBottom: "none",
+              padding: "16px 16px 32px",
+              maxHeight: "75vh",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+              <span style={{ fontSize: 15, fontWeight: 700, opacity: 0.9 }}>Select Episode</span>
+              <button
+                onClick={() => setShowEpisodeSheet(false)}
+                style={{ background: "none", border: "none", color: "#fff", opacity: 0.5, cursor: "pointer", fontSize: 22, lineHeight: 1 }}
+              >×</button>
+            </div>
+
+            <div style={{ fontSize: 11, textTransform: "uppercase", opacity: 0.5, letterSpacing: 0.5 }}>Seasons</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {seasons.map((s) => (
+                <button
+                  key={s.season_number}
+                  onClick={() => fetchEpisodesForSeason(s.season_number, 1)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: 999,
+                    border: selectedSeason === s.season_number ? "1px solid rgba(255,255,255,0.95)" : "1px solid rgba(255,255,255,0.24)",
+                    background: selectedSeason === s.season_number ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.05)",
+                    color: "#fff",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  S{s.season_number}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 11, textTransform: "uppercase", opacity: 0.5, letterSpacing: 0.5 }}>Episodes</div>
+            <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+              {episodes.map((ep) => (
+                <div
+                  key={ep.episode_number}
+                  onClick={() => { handleEpisodeClick(ep); setShowEpisodeSheet(false); }}
+                  style={{
+                    padding: "9px 14px",
+                    borderRadius: 10,
+                    border: selectedEpisode === ep.episode_number ? "1px solid rgba(255,255,255,0.9)" : "1px solid rgba(255,255,255,0.1)",
+                    background: selectedEpisode === ep.episode_number ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.03)",
+                    cursor: "pointer",
+                    fontSize: 13,
+                    opacity: 0.9,
+                  }}
+                >
+                  E{ep.episode_number} · {ep.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmDelete !== null && (
         <div
