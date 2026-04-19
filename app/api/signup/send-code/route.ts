@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const email = body.email?.toLowerCase().trim();
-  const username = body.username?.toLowerCase().trim();
+  const username = body.username?.trim();
   const password = body.password;
 
   if (!email || !username || !password) {
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   }
 
   const existing = await prisma.user.findFirst({
-    where: { OR: [{ email }, { username }] },
+    where: { OR: [{ email }, { username: { equals: username, mode: "insensitive" } }] },
   });
   if (existing) {
     return NextResponse.json({ ok: false, error: "Username or email already taken" }, { status: 400 });

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const limited = await rateLimit(checkUsernameLimiter, getIp(req));
   if (limited) return limited;
 
-  const username = req.nextUrl.searchParams.get("username")?.toLowerCase().trim();
+  const username = req.nextUrl.searchParams.get("username")?.trim();
 
   if (!username) {
     return NextResponse.json({ ok: false, error: "Missing username" }, { status: 400 });
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, status: "invalid", message: "Only letters, numbers, underscores" });
   }
 
-  const existing = await prisma.user.findUnique({ where: { username } });
+  const existing = await prisma.user.findFirst({ where: { username: { equals: username, mode: "insensitive" } } });
 
   if (existing) {
     return NextResponse.json({ ok: true, status: "taken", message: "Username already taken" });
