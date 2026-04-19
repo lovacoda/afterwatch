@@ -72,7 +72,6 @@ export default function UserProfilePage() {
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
   const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(null);
   const [cropSaved, setCropSaved] = useState(false);
   const [cropSaving, setCropSaving] = useState(false);
   const [cropSaveError, setCropSaveError] = useState<string | null>(null);
@@ -83,6 +82,8 @@ export default function UserProfilePage() {
   const cropXRef = useRef(0);
   const cropYRef = useRef(0);
   const cropScaleRef = useRef(1.2);
+  const imageAspectRatioRef = useRef(1);
+  const panStartRef = useRef<{ x: number; y: number } | null>(null);
   // Stores the loaded Image element from handleNewAvatarSelected — reused in handleCropSave
   const cropImgRef = useRef<HTMLImageElement | null>(null);
   // Ref for avatarPreview so the fallback load always has the current blob URL
@@ -151,6 +152,7 @@ export default function UserProfilePage() {
   cropXRef.current = cropX;
   cropYRef.current = cropY;
   cropScaleRef.current = cropScale;
+  imageAspectRatioRef.current = imageAspectRatio;
   avatarPreviewRef.current = avatarPreview;
 
   // Close fav search on outside click
@@ -256,19 +258,27 @@ export default function UserProfilePage() {
   };
 
   const handleCropMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault(); setIsPanning(true); setPanStart({ x: e.clientX, y: e.clientY });
-  };
-  const handleCropMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isPanning || !panStart) return;
     e.preventDefault();
-    const dx = e.clientX - panStart.x;
-    const dy = e.clientY - panStart.y;
-    setCropX((p) => clampCrop(p + dx, cropY, cropScale, imageAspectRatio).x);
-    setCropY((p) => clampCrop(cropX, p + dy, cropScale, imageAspectRatio).y);
-    setPanStart({ x: e.clientX, y: e.clientY });
-  };
-  const handleCropMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault(); setIsPanning(false); setPanStart(null);
+    panStartRef.current = { x: e.clientX, y: e.clientY };
+    setIsPanning(true);
+
+    const onMove = (ev: MouseEvent) => {
+      if (!panStartRef.current) return;
+      ev.preventDefault();
+      const dx = ev.clientX - panStartRef.current.x;
+      const dy = ev.clientY - panStartRef.current.y;
+      setCropX((p) => clampCrop(p + dx, cropYRef.current, cropScaleRef.current, imageAspectRatioRef.current).x);
+      setCropY((p) => clampCrop(cropXRef.current, p + dy, cropScaleRef.current, imageAspectRatioRef.current).y);
+      panStartRef.current = { x: ev.clientX, y: ev.clientY };
+    };
+    const onUp = () => {
+      panStartRef.current = null;
+      setIsPanning(false);
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+    };
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
   };
 
   async function handleCropSave() {
@@ -960,19 +970,16 @@ export default function UserProfilePage() {
 
       {/* Crop modal (own profile) */}
       {isOwn && showCropModal && (
-        <div onMouseDown={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
+        <div onMouseDown={() => { setShowCropModal(false); setIsPanning(false); panStartRef.current = null; setCropSaved(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60 }}>
           <div
             onMouseDown={(e) => e.stopPropagation()}
             style={{ width: "92%", maxWidth: 580, background: "rgba(7,9,18,0.98)", borderRadius: 20, padding: isMobile ? "16px" : "22px", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 28px 80px rgba(0,0,0,0.95)", display: "flex", flexDirection: "column", gap: 16, position: "relative" }}
           >
             <div style={{ fontSize: 16, fontWeight: 600 }}>Adjust profile photo</div>
-            <button onClick={() => { setShowCropModal(false); setIsPanning(false); setPanStart(null); setCropSaved(false); }} style={{ position: "absolute", top: 12, right: 14, width: 28, height: 28, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.12)", background: "rgba(15,23,42,0.95)", color: "#E5E7EB", fontSize: 16, cursor: "pointer" }}>×</button>
+            <button onClick={() => { setShowCropModal(false); setIsPanning(false); panStartRef.current = null; setCropSaved(false); }} style={{ position: "absolute", top: 12, right: 14, width: 28, height: 28, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.12)", background: "rgba(15,23,42,0.95)", color: "#E5E7EB", fontSize: 16, cursor: "pointer" }}>×</button>
             <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 16 : 20, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
               <div
                 onMouseDown={handleCropMouseDown}
-                onMouseMove={handleCropMouseMove}
-                onMouseUp={handleCropMouseUp}
-                onMouseLeave={handleCropMouseUp}
                 style={{ width: CROP_SIZE, height: CROP_SIZE, borderRadius: "50%", overflow: "hidden", position: "relative", background: "#020617", cursor: "grab" }}
               >
                 <div className="crop-grid" style={{ position: "absolute", inset: 0, zIndex: 2 }} />
