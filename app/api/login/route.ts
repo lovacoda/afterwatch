@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     where: {
       OR: [
         { email },
-        { username: email },
+        { username: { equals: email, mode: "insensitive" } },
       ],
     },
   });
