@@ -19,6 +19,9 @@ Required in `.env`:
 - `DATABASE_URL` – PostgreSQL connection string
 - `AUTH_SECRET` – JWT signing secret (app throws on startup if missing)
 - `NEXT_PUBLIC_TMDB_API_KEY` – TMDB API key (used client-side directly)
+- `GMAIL_USER` / `GMAIL_APP_PASSWORD` – nodemailer for verification + reset emails
+- `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` / `SUPABASE_BUCKET` – avatar storage (bucket adı: `Avatars`)
+- `NEXT_PUBLIC_BASE_URL` – forgot password email linklerinde kullanılır (production: `https://www.afterwatch.net`)
 
 ## Architecture
 
@@ -69,6 +72,12 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 - `PROTECTED_PREFIXES`: `/api/comments`, `/api/likes`, `/api/hidden`, `/api/reports`, `/api/my-list`, `/api/profile`, `/api/notifications`
 - Cookie yoksa 401 döner; tam DB validasyonu yine de her route içinde `getUserFromRequest` ile yapılır
 
+### Username Case Sensitivity
+- Kullanıcı adları **case-preserved** olarak saklanır (örn. "Mert" → "Mert")
+- Uniqueness check **case-insensitive**: `mode: "insensitive"` — `check-username`, `send-code`, `signup` route'larında
+- Login da case-insensitive username lookup yapar: `{ username: { equals: email, mode: "insensitive" } }`
+- Email her zaman lowercase saklanır
+
 ### JWT & Auth Güvenlik Notları
 - `tokenVersion` field'ı User modelinde — şifre sıfırlanınca +1 artır, eski tüm token'lar geçersiz olur
 - `signAuthToken` çağrısında `tokenVersion` payload'a dahil edilmeli
@@ -79,10 +88,12 @@ All routes return `{ ok: boolean, ...data }` or `{ ok: false, error: string }`.
 TMDB is called directly from the client (not proxied) using `NEXT_PUBLIC_TMDB_API_KEY`. Image base URL: `https://image.tmdb.org/t/p/`. The `/api/title/[type]/[id]` route is a server-side proxy for the detail page.
 
 ### Avatar System
-- Avatar image stored in DB (`avatarUrl` on User)
-- Crop/zoom metadata stored in `localStorage` as `afterwatch_avatarCrop_{username}` → `{ scale, x, y }`
-- When crop changes, `afterwatch_avatarCrop_changed` custom event is dispatched so TopNav updates in real time
-- **Avatar rendering (everywhere):** outer div (target size, borderRadius 50%, overflow hidden) + inner absolute div (260x260) scaled via `transform: translate(-50%,-50%) scale(size/260)`. `backgroundSize: "${crop.scale*100}% auto"` + `backgroundPosition: "${crop.x}px ${crop.y}px"`. If no crop → `backgroundSize: cover`, `backgroundPosition: center`. This pattern is used in TopNav, title page renderAvatar, leaderboard, top commenters (app/page.tsx).
+- Avatar dosyaları Supabase Storage'a yükleniyor (bucket: `Avatars`)
+- Supabase public URL veritabanına kaydediliyor (`avatarUrl` on User)
+- Crop localStorage'da YOK — canvas ile kırpılıp upload ediliyor
+- Avatar değişince `afterwatch_avatar_changed` CustomEvent dispatch ediliyor (`detail.avatarUrl`)
+- **Default avatar:** `public/default_pp.svg` — tüm avatar render'larında fallback olarak kullanılıyor
+- **Avatar rendering:** `<img>` tag kullanılıyor (eski CSS backgroundImage kaldırıldı)
 
 ### Styling
 Tailwind CSS v4 with inline `style` objects used extensively in large components (TopNav, title page). No CSS modules. Dark theme only (`#030712` base background).
@@ -121,9 +132,11 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - `viewport` meta: `maximumScale: 1, userScalable: false` (in `layout.tsx`)
 - `globals.css`: `input, textarea, select { font-size: max(16px, 1em) !important }` — prevents iOS auto-zoom
 - All inputs/textareas have `fontSize: 16` inline as well
-- Title page layout fix: on mobile `width: 95%` + `margin: auto` (previously overflowed with `marginLeft: 12%`)
-- Title page sidebar (poster + episodes panel) + TV episodes panel: `width: 100%` on mobile, stacked column layout
 - CommentCard reply indent: `marginLeft: 52` → `24` on mobile (receives `isMobile` prop from title page)
+- **Login/signup modal:** `alignItems: flex-start` + `padding: 80px 12px 12px 16px` on mobile — klavye açılınca modal kaymaması için
+- **Title page (mobile):** sidebar gizlenir (poster, episode still, overview yok); genres gizlenir; episode seçimi bottom sheet ile yapılır
+  - Bottom sheet: `showEpisodeSheet` state, comments üstünde `S1 · E1` butonu, tıklayınca floating modal (rounded, side margins)
+  - `window.scrollTo(0, 0)` — sayfa açılınca en üstten başlar
 
 ### Forgot Password Flow
 - TopNav login modal'da "Forgot password?" linki → modal içinde forgot view açılır (ayrı sayfa değil)
@@ -131,7 +144,8 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 - `POST /api/reset-password` — token doğrular, şifreyi günceller, token'ı siler
 - Reset sayfası: `app/reset-password/page.tsx` — token URL param'dan alınır
 - Email: `afterwatchco@gmail.com` (Gmail app password ile nodemailer)
-- Env vars: `GMAIL_USER`, `GMAIL_APP_PASSWORD`
+- Env vars: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NEXT_PUBLIC_BASE_URL`
+- **ÖNEMLİ:** `NEXT_PUBLIC_BASE_URL` set edilmezse reset linkleri `localhost:3000`'e gider
 - Token bulunamazsa kullanıcıya bilgi vermez (user enumeration önlemi)
 - Success state: yeşil checkmark ikonu + "Check your inbox" başlığı + açıklama metni
 
@@ -158,6 +172,15 @@ Tailwind CSS v4 with inline `style` objects used extensively in large components
 ### Known Issues / TODOs
 - Profile page: "Edit profile" and "Change password" buttons are stubs (console.log only)
 - Global Chat Room: noted in TODO.md for future (requires WebSocket/Pusher)
+- `NEXT_PUBLIC_BASE_URL` Vercel'e eklenmeli, yoksa forgot password linkleri localhost'a gider
+
+### Production Deploy
+- **Domain:** `afterwatch.net` (Porkbun'dan alındı, Vercel'e bağlandı)
+- **Hosting:** Vercel (Hobby plan)
+- **DB:** Neon PostgreSQL
+- **Storage:** Supabase (avatarlar)
+- **Git email:** Commit'ler `maegellea@gmail.com` ile atılmalı — aksi halde Vercel "Deployment Blocked" verir
+- **Vercel env vars:** DATABASE_URL (başında boşluk olmamasına dikkat), AUTH_SECRET, NEXT_PUBLIC_TMDB_API_KEY, GMAIL_USER, GMAIL_APP_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET, NEXT_PUBLIC_BASE_URL
 
 ### Commit Rules
 - **Never commit without user explicitly asking.** Always wait for "commit at" instruction.
